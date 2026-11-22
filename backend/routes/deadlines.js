@@ -7,6 +7,7 @@ const {
   getDeadlineInfo,
   updateDeadline,
 } = require('../controllers/deadlineController');
+const { isDatabaseUnavailable, sendError } = require('../db/errors');
 
 // GET /api/deadlines/:collegeId
 router.get('/:collegeId', async (req, res) => {
@@ -28,7 +29,7 @@ router.get('/:collegeId', async (req, res) => {
       data: deadlineInfo,
     });
   } catch (error) {
-    if (!error.notFound) {
+    if (!error.notFound && !isDatabaseUnavailable(error)) {
       console.error(`[${new Date().toISOString()}] Deadline read failed:`, error.message);
       return res.status(500).json({
         success: false,
@@ -36,11 +37,7 @@ router.get('/:collegeId', async (req, res) => {
         code: 'INTERNAL_ERROR',
       });
     }
-    res.status(404).json({
-      success: false,
-      error: error.message,
-      code: 'FETCH_ERROR',
-    });
+    sendError(res, error, 404, 'FETCH_ERROR');
   }
 });
 
@@ -66,11 +63,7 @@ router.patch('/:collegeId', async (req, res) => {
       message: 'Deadline updated successfully',
     });
   } catch (error) {
-    res.status(400).json({
-      success: false,
-      error: error.message,
-      code: 'UPDATE_ERROR',
-    });
+    sendError(res, error, 400, 'UPDATE_ERROR');
   }
 });
 

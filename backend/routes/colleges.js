@@ -9,6 +9,8 @@ const {
   deleteCollege,
   updateCollege,
 } = require('../controllers/collegeController');
+const { sendError } = require('../db/errors');
+const { normalizeMajors } = require('../utils/majors');
 
 // GET /api/colleges?studentId=X
 router.get('/', async (req, res) => {
@@ -30,18 +32,14 @@ router.get('/', async (req, res) => {
       count: colleges.length,
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      error: error.message,
-      code: 'FETCH_ERROR',
-    });
+    sendError(res, error, 500, 'FETCH_ERROR');
   }
 });
 
 // POST /api/colleges
 router.post('/', async (req, res) => {
   try {
-    const { studentId, name, state, location, acceptanceRate, scorecardId } = req.body;
+    const { studentId, name, state, location, majors, scorecardId } = req.body;
 
     if (!studentId) {
       return res.status(400).json({
@@ -51,7 +49,9 @@ router.post('/', async (req, res) => {
       });
     }
 
-    const collegeData = { name, state, location, acceptanceRate, scorecardId };
+    // Validate majors before touching the database, so a bad list saves nothing.
+    // A thrown validation error is sent as 400 ADD_ERROR by the catch below.
+    const collegeData = { name, state, location, majors: normalizeMajors(majors), scorecardId };
     const newCollege = await addCollege(studentId, collegeData);
 
     res.status(201).json({
@@ -61,11 +61,7 @@ router.post('/', async (req, res) => {
     });
   } catch (error) {
     const duplicate = error.code === 'DUPLICATE_COLLEGE';
-    res.status(duplicate ? 409 : 400).json({
-      success: false,
-      error: error.message,
-      code: duplicate ? 'DUPLICATE_COLLEGE' : 'ADD_ERROR',
-    });
+    sendError(res, error, duplicate ? 409 : 400, duplicate ? 'DUPLICATE_COLLEGE' : 'ADD_ERROR');
   }
 });
 
@@ -82,11 +78,7 @@ router.delete('/:collegeId', async (req, res) => {
       message: 'College deleted successfully',
     });
   } catch (error) {
-    res.status(404).json({
-      success: false,
-      error: error.message,
-      code: 'DELETE_ERROR',
-    });
+    sendError(res, error, 404, 'DELETE_ERROR');
   }
 });
 
@@ -104,11 +96,7 @@ router.patch('/:collegeId', async (req, res) => {
       message: 'College updated successfully',
     });
   } catch (error) {
-    res.status(400).json({
-      success: false,
-      error: error.message,
-      code: 'UPDATE_ERROR',
-    });
+    sendError(res, error, 400, 'UPDATE_ERROR');
   }
 });
 

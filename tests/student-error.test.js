@@ -17,12 +17,14 @@ const failWith = async (error) => {
   finally { console.error = logged; }
 };
 
-test('an AggregateError with an empty message reports the inner errors', async () => {
+// Task 3.6 (bugfix add-college-db-majors-checklist): connection failures no longer pass driver
+// text to the client. They become "The database is unavailable right now" (503 in the route).
+test('an AggregateError of refused connections becomes the database-unavailable message', async () => {
   const error = new AggregateError([Object.assign(new Error('connect ECONNREFUSED ::1:5432'), { code: 'ECONNREFUSED' }), Object.assign(new Error(''), { code: 'ECONNREFUSED' })], '');
-  assert.equal(await failWith(error), 'Failed to create student: connect ECONNREFUSED ::1:5432; ECONNREFUSED');
+  assert.equal(await failWith(error), 'The database is unavailable right now');
 });
-test('an empty error with a code reports the code', async () => {
-  assert.equal(await failWith(Object.assign(new Error(''), { code: 'ETIMEDOUT' })), 'Failed to create student: ETIMEDOUT');
+test('an empty error with a connection code becomes the database-unavailable message', async () => {
+  assert.equal(await failWith(Object.assign(new Error(''), { code: 'ETIMEDOUT' })), 'The database is unavailable right now');
 });
 test('an error with a message keeps that message', async () => {
   assert.equal(await failWith(new Error('relation "students" does not exist')), 'Failed to create student: relation "students" does not exist');

@@ -86,7 +86,6 @@ function handle(req, res, raw) {
       name: body.name.trim(),
       state: body.state,
       location: body.location,
-      acceptance_rate: body.acceptanceRate,
     };
     stub.colleges.push(row);
     if (stub.saveMode === 'hang-after-save') {
@@ -107,7 +106,7 @@ function handle(req, res, raw) {
     }
     return send(res, 200, {
       success: true,
-      data: [{ id: 166027, name: 'Harvard University', city: 'Cambridge', state: 'MA', acceptanceRate: '3.59', scorecardId: 166027 }],
+      data: [{ id: 166027, name: 'Harvard University', city: 'Cambridge', state: 'MA', scorecardId: 166027 }],
       count: 1,
     });
   }
@@ -156,11 +155,10 @@ async function setup() {
   await getStudentId();
 }
 
-function fill({ name = '', location = '', state = '', rate = '', deadline = '' } = {}) {
+function fill({ name = '', location = '', state = '', deadline = '' } = {}) {
   $('college-search').value = name;
   $('college-location').value = location;
   $('college-state').value = state;
-  $('college-acceptance-rate').value = rate;
   $('college-deadline').value = deadline;
 }
 
@@ -169,7 +167,6 @@ function readFields() {
     name: $('college-search').value,
     location: $('college-location').value,
     state: $('college-state').value,
-    rate: $('college-acceptance-rate').value,
     deadline: $('college-deadline').value,
   };
 }
@@ -183,7 +180,7 @@ async function submitForm() {
   await wait(0);
 }
 
-const HARVARD = { name: 'Harvard University', location: 'Cambridge', state: 'MA', rate: '3.59' };
+const HARVARD = { name: 'Harvard University', location: 'Cambridge', state: 'MA' };
 const pastDate = () => {
   const d = new Date();
   d.setDate(d.getDate() - 3);
@@ -208,7 +205,7 @@ test('a deadline in the past is rejected before any request, and every typed fie
   assert.equal(graveyard().children.length, 0, 'no tombstone was added');
 });
 
-test('a missing name and an out-of-range rate are each reported, and the other fields are kept', async () => {
+test('a missing name and an invalid state are each reported, and the other fields are kept', async () => {
   await setup();
   const { MESSAGES } = await import(toUrl('js', 'ui', 'form.js'));
 
@@ -217,10 +214,10 @@ test('a missing name and an out-of-range rate are each reported, and the other f
   assert.equal(message(), MESSAGES.NAME_REQUIRED);
   assert.equal($('college-location').value, 'Cambridge', 'location is kept');
 
-  fill({ ...HARVARD, rate: '250' });
+  fill({ ...HARVARD, state: 'Narnia' });
   await submitForm();
-  assert.equal(message(), MESSAGES.RATE_RANGE);
-  assert.equal($('college-acceptance-rate').value, '250', 'the rate the user typed is kept so they can fix it');
+  assert.equal(message(), MESSAGES.STATE_INVALID);
+  assert.equal($('college-state').value, 'Narnia', 'the state the user typed is kept so they can fix it');
   assert.equal(stub.saveRequests, 0, 'neither invalid form reached the server');
 });
 

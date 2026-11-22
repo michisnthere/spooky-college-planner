@@ -7,10 +7,12 @@ services:
     plan: free
     buildCommand: npm ci
     startCommand: npm start
-    healthCheckPath: /api/health
+    # Readiness check: returns 503 when the database is unreachable. /api/health is liveness only.
+    healthCheckPath: /api/ready
     envVars:
       - key: NODE_ENV
         value: production
+      # Do not override DATABASE_URL in the dashboard. It must be spooky-planner-db's Internal Database URL.
       - key: DATABASE_URL
         fromDatabase:
           name: spooky-planner-db

@@ -135,9 +135,11 @@ test('a database error on a deadline read returns 500, and a missing application
 
   await startServer(BAD_DB_PORT, { DATABASE_URL: 'postgres://nobody:none@127.0.0.1:1/none' });
   const broken = await call(`http://127.0.0.1:${BAD_DB_PORT}`, 'GET', '/api/deadlines/00000000-0000-4000-8000-000000000000');
-  assert.equal(broken.status, 500, broken.text);
-  assert.equal(broken.body.code, 'INTERNAL_ERROR');
-  assert.equal(broken.body.error, 'Internal server error', 'no database detail is leaked');
+  // Task 3.6 (bugfix add-college-db-majors-checklist): an unreachable database is 503
+  // DATABASE_UNAVAILABLE (was 500 INTERNAL_ERROR). It is still not a 404 "no application".
+  assert.equal(broken.status, 503, broken.text);
+  assert.equal(broken.body.code, 'DATABASE_UNAVAILABLE');
+  assert.equal(broken.body.error, 'The database is unavailable right now', 'no database detail is leaked');
 });
 
 // ---------- Frontend ----------

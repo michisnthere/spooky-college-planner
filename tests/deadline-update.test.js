@@ -195,7 +195,7 @@ async function loadBothPages() {
 async function seedCollege({ id = 'c1', name = 'Harvard University', deadline } = {}) {
   const { getStudentId } = await import(moduleUrl('api', 'student.js'));
   const studentId = await getStudentId();
-  stub.colleges.push({ id, student_id: studentId, name, state: 'MA', location: 'Cambridge', acceptance_rate: 3.59 });
+  stub.colleges.push({ id, student_id: studentId, name, state: 'MA', location: 'Cambridge' });
   if (deadline !== undefined) {
     stub.applications.set(id, { id: `a-${id}`, college_id: id, deadline_date: deadline, status: 'pending' });
   }

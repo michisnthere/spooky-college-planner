@@ -2,8 +2,7 @@
 // One-time, non-destructive migration: widens colleges.state to VARCHAR(50) and converts
 // two-letter codes to full names. Safe to run again (already-converted rows are left alone).
 // Run: node backend/db/migrate-full-state-names.js
-require('dotenv').config({ path: './.env' });
-require('dotenv').config({ path: './backend/config/.env' });
+require('../config/env').loadEnv();
 const fs = require('fs');
 const os = require('os');
 const path = require('path');

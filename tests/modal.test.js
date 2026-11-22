@@ -58,30 +58,30 @@ const HARVARD = {
   name: 'Harvard University',
   location: 'Cambridge, MA',
   state: 'Massachusetts',
-  acceptance_rate: '3.59',
+  majors: ['Biology'],
 };
 
 // Fixed "today" for deterministic day counts: 2026-03-10, local time.
 const TODAY = new Date(2026, 2, 10, 15, 30);
 
-test('openDetailModal shows name, location, state, acceptance rate, and deadline', async () => {
+test('openDetailModal shows name, location, state, majors, and deadline', async () => {
   const { openDetailModal, closeDetailModal } = await modal();
   openDetailModal(HARVARD, { status: 'pending', deadline: '2026-03-25' });
   assert.equal(dialog().open, true, 'dialog is open');
   assert.equal(text('detail-college-name'), 'Harvard University');
   assert.equal(text('detail-location'), 'Cambridge, MA');
   assert.equal(text('detail-state'), 'Massachusetts');
-  assert.equal(text('detail-acceptance-rate'), '3.59%');
+  assert.equal(text('detail-majors'), 'Biology');
   assert.equal(text('detail-deadline'), '2026-03-25');
   closeDetailModal();
 });
 
 test('missing fields show "Not available" and "No deadline set" instead of blank text', async () => {
   const { openDetailModal, closeDetailModal } = await modal();
-  openDetailModal({ id: 'x', name: 'Tiny College', location: null, state: '', acceptance_rate: null });
+  openDetailModal({ id: 'x', name: 'Tiny College', location: null, state: '' });
   assert.equal(text('detail-location'), 'Not available');
   assert.equal(text('detail-state'), 'Not available');
-  assert.equal(text('detail-acceptance-rate'), 'Not available');
+  assert.equal(text('detail-majors'), 'None added');
   assert.equal(text('detail-deadline'), 'No deadline set');
   assert.equal(text('detail-days-remaining'), 'No deadline set');
   closeDetailModal();
@@ -99,13 +99,13 @@ test('days remaining counts whole calendar days and handles edge dates', async (
   assert.equal(formatDaysRemaining(undefined, TODAY), 'No deadline set');
 });
 
-test('acceptance rate formatting handles zero and non-numeric input', async () => {
-  const { formatAcceptanceRate } = await modal();
-  assert.equal(formatAcceptanceRate(0), '0%', 'zero is a real value, not missing');
-  assert.equal(formatAcceptanceRate('12.5'), '12.5%');
-  assert.equal(formatAcceptanceRate(null), 'Not available');
-  assert.equal(formatAcceptanceRate(''), 'Not available');
-  assert.equal(formatAcceptanceRate('abc'), 'Not available');
+test('majors formatting joins saved majors and handles empty and non-array input', async () => {
+  const { formatMajors } = await modal();
+  assert.equal(formatMajors(['Biology', 'Chemistry']), 'Biology, Chemistry');
+  assert.equal(formatMajors([' Math ', '', null]), 'Math', 'blank entries are dropped');
+  assert.equal(formatMajors([]), 'None added');
+  assert.equal(formatMajors(null), 'None added');
+  assert.equal(formatMajors('Biology'), 'None added', 'a non-array is treated as none');
 });
 
 test('exactly the saved status button is pressed', async () => {
@@ -192,7 +192,7 @@ test('after the dialog closes, status clicks are ignored and state resets on reo
   statusButtons().find((b) => b.dataset.status === 'accepted').click();
   assert.deepEqual(calls, [], 'no save while the dialog is closed');
 
-  const other = { id: 'y9', name: 'Yale University', acceptance_rate: '4.6' };
+  const other = { id: 'y9', name: 'Yale University' };
   openDetailModal(other, { status: 'waitlisted' });
   assert.equal(text('detail-college-name'), 'Yale University');
   assert.deepEqual(pressed(), ['waitlisted']);
@@ -243,7 +243,7 @@ test('clicking a tombstone in the real app wiring opens the modal with that coll
   assert.equal(dialog().open, true, 'dialog opened from tombstone click');
   assert.equal(text('detail-college-name'), 'Yale University');
   assert.equal(text('detail-state'), 'Connecticut', 'an old two-letter value shows as the full name');
-  assert.equal(text('detail-acceptance-rate'), 'Not available');
+  assert.equal(text('detail-majors'), 'None added');
   assert.equal(text('detail-deadline'), '2026-04-01');
   document.getElementById('detail-close-button').click();
   assert.equal(dialog().open, false, 'closes via the close button');

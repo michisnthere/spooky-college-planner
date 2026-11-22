@@ -156,7 +156,7 @@ async function onDeadlinesPage(fn) {
 
 // Seeds one college for the test student, with its application row (status pending unless given).
 function seed({ id, name = `College ${id}`, status, deadline }) {
-  stub.colleges.push({ id, student_id: STUDENT_ID, name, state: 'MA', location: 'Somewhere', acceptance_rate: 4.2 });
+  stub.colleges.push({ id, student_id: STUDENT_ID, name, state: 'MA', location: 'Somewhere' });
   stub.applications.set(String(id), {
     id: `app-${id}`,
     college_id: String(id),

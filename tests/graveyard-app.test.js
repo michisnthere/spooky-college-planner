@@ -45,8 +45,8 @@ globalThis.document = dom.window.document;
 })(dom.window);
 
 const COLLEGES = [
-  { id: 'h1', name: 'Harvard University', location: 'Cambridge, MA', state: 'Massachusetts', acceptance_rate: '3.59' },
-  { id: 'y2', name: 'Yale University', location: 'New Haven, CT', state: 'Connecticut', acceptance_rate: '4.6' },
+  { id: 'h1', name: 'Harvard University', location: 'Cambridge, MA', state: 'Massachusetts' },
+  { id: 'y2', name: 'Yale University', location: 'New Haven, CT', state: 'Connecticut', majors: ['History'] },
 ];
 
 const container = () => document.getElementById('college-tombstones');
@@ -102,7 +102,7 @@ test('clicking a tombstone opens the detail modal with that college', async () =
   assert.equal(dialog().open, true, 'dialog opens');
   assert.equal(text('detail-college-name'), 'Yale University');
   assert.equal(text('detail-location'), 'New Haven, CT');
-  assert.equal(text('detail-acceptance-rate'), '4.6%');
+  assert.equal(text('detail-majors'), 'History');
 });
 
 const deleteButton = () => document.getElementById('detail-delete-button');

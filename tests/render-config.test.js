@@ -75,7 +75,7 @@ function startTlsFront(target, cert, key) {
 
 async function runServer(port, env, waitMs) {
   const child = spawn(process.execPath, [path.join(ROOT, 'backend', 'server.js')], {
-    cwd: ROOT, env: { ...process.env, PORT: String(port), NODE_ENV: 'production', ...env }, stdio: 'ignore',
+    cwd: ROOT, env: { ...process.env, PORT: String(port), NODE_ENV: 'production', ALLOW_LOCAL_DATABASE_URL: 'true', ...env }, stdio: 'ignore',
   });
   try {
     const result = await new Promise((resolve) => {
@@ -179,12 +179,13 @@ test('render.yaml defines a Node web service and a database wired together, with
   assert.match(y, /runtime:\s*node/);
   assert.match(y, /buildCommand:\s*npm ci\s*$/m);
   assert.match(y, /startCommand:\s*npm start\s*$/m);
-  assert.match(y, /healthCheckPath:\s*\/api\/health\s*$/m);
+  assert.match(y, /healthCheckPath:\s*\/api\/ready\s*$/m);
   assert.match(y, /^databases:/m);
   assert.match(y, /key:\s*DATABASE_URL\s*\n\s*fromDatabase:\s*\n\s*name:\s*spooky-planner-db\s*\n\s*property:\s*connectionString/);
   assert.match(y, /key:\s*COLLEGE_SCORECARD_API_KEY\s*\n\s*sync:\s*false/);
   assert.match(y, /key:\s*NODE_ENV\s*\n\s*value:\s*production/);
   assert.equal(/postgres(ql)?:\/\//.test(y), false, 'render.yaml must not hold a connection string');
+  assert.equal(y.includes('ALLOW_LOCAL_DATABASE_URL'), false, 'render.yaml must never set the test-only ALLOW_LOCAL_DATABASE_URL');
 });
 
 // ---- .env.example ----

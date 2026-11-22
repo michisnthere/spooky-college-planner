@@ -796,7 +796,7 @@ test('lawn: the zombie is one sprite element, the sunflower and lawn are sprites
 test('lawn: the zombie, sunflower and lawn are drawn on the grid at the sizes the CSS gives them', () => {
   const size = (file) => /width="(\d+)" height="(\d+)"/.exec(fs.readFileSync(path.join(ASSETS, file), 'utf8')).slice(1).map(Number);
   assert.deepEqual(size('zombie.svg'), [64, 100], '4rem x 6.25rem');
-  assert.deepEqual(size('sunflower.svg'), [120, 120], '7.5rem square');
+  assert.deepEqual(size('sunflower.svg'), [72, 72], '4.5rem square');
   assert.deepEqual(size('lawn.svg'), [64, 64], 'matches the 64 px lawn tile in the CSS');
   assert.match(ruleBody(style, '.zombie'), /width:\s*4rem;[\s\S]*height:\s*6\.25rem/);
 });

@@ -87,7 +87,6 @@ function handle(req, res, raw) {
       name: body.name,
       state: body.state,
       location: body.location,
-      acceptance_rate: body.acceptanceRate,
       scorecard_id: body.scorecardId,
     };
     stub.colleges.push(row);
@@ -137,11 +136,10 @@ async function setup(mode = 'ok') {
   resetForm();
 }
 
-function fill({ name = '', location = '', state = '', rate = '', deadline = '' } = {}) {
+function fill({ name = '', location = '', state = '', deadline = '' } = {}) {
   $('college-search').value = name;
   $('college-location').value = location;
   $('college-state').value = state;
-  $('college-acceptance-rate').value = rate;
   $('college-deadline').value = deadline;
 }
 
@@ -156,11 +154,11 @@ async function submitForm() {
 
 const cardFor = (id) => graveyard().querySelector(`[data-college-id="${id}"]`);
 const message = () => $('add-college-message').textContent;
-const HARVARD = { name: 'Harvard University', location: 'Cambridge', state: 'MA', rate: '3.59' };
+const HARVARD = { name: 'Harvard University', location: 'Cambridge', state: 'MA' };
 
 // ---------- Tests ----------
 
-test('an empty or whitespace name and an out-of-range rate are rejected before any request', async () => {
+test('an empty or whitespace name and an invalid state are rejected before any request', async () => {
   await setup();
   const { MESSAGES } = await import(toUrl('js', 'ui', 'form.js'));
 
@@ -168,9 +166,9 @@ test('an empty or whitespace name and an out-of-range rate are rejected before a
   await submitForm();
   assert.equal(message(), MESSAGES.NAME_REQUIRED);
 
-  fill({ name: 'Tufts University', rate: '150' });
+  fill({ name: 'Tufts University', state: 'Narnia' });
   await submitForm();
-  assert.equal(message(), MESSAGES.RATE_RANGE);
+  assert.equal(message(), MESSAGES.STATE_INVALID);
 
   assert.equal(stub.posted.length, 0, 'no college request was sent');
   assert.equal(graveyard().children.length, 0, 'no tombstone was added');
@@ -191,8 +189,8 @@ test('a successful save sends the form fields, adds a tombstone with the reveal 
     name: 'Harvard University',
     state: 'Massachusetts',
     location: 'Cambridge',
-    acceptanceRate: 3.59,
     scorecardId: null,
+    majors: [],
   });
 
   const card = cardFor('c1');
@@ -203,7 +201,7 @@ test('a successful save sends the form fields, adds a tombstone with the reveal 
 
   assert.equal($('college-search').value, '', 'name is cleared after success');
   assert.equal($('college-location').value, '', 'location is cleared after success');
-  assert.equal($('college-acceptance-rate').value, '', 'rate is cleared after success');
+  assert.equal($('college-state').value, '', 'state is cleared after success');
   assert.equal(message(), MESSAGES.ADDED, 'success message is shown');
   assert.equal($('add-college-submit').disabled, false, 'submit is usable again');
 });
@@ -228,7 +226,7 @@ test('a server error shows the reason, keeps the form data, and a retry saves th
   assert.match(message(), /still here/, 'user is told the details are kept');
   assert.equal($('college-search').value, 'Harvard University');
   assert.equal($('college-state').value, 'MA');
-  assert.equal($('college-acceptance-rate').value, '3.59');
+  assert.equal($('college-location').value, 'Cambridge');
   assert.equal(graveyard().children.length, 0, 'no tombstone for a failed save');
 
   stub.mode = 'ok';
@@ -264,7 +262,7 @@ test('saved colleges reload after a refresh, without the reveal animation', asyn
   await setup();
   fill(HARVARD);
   await submitForm();
-  fill({ name: 'Yale University', state: 'CT', location: 'New Haven', rate: '4.6' });
+  fill({ name: 'Yale University', state: 'CT', location: 'New Haven' });
   await submitForm();
   assert.equal(stub.colleges.length, 2);
 

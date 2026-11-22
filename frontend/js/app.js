@@ -14,7 +14,11 @@ import { initForm } from './ui/form.js';
 import { initDeadlineTracker, computeDaysRemaining } from './ui/deadline-tracker.js';
 import {
   ApiError,
+  addChecklistItem,
   addCollege,
+  deleteChecklistItem,
+  getChecklist,
+  updateChecklistItem,
   createApplication,
   deleteCollege,
   getColleges,
@@ -62,8 +66,8 @@ export async function saveNewCollege(data) {
       name: data.name,
       state: data.state,
       location: data.location,
-      acceptanceRate: data.acceptanceRate,
       scorecardId: data.scorecardId,
+      majors: data.majors,
     });
   } catch (error) {
     // The college is already saved, possibly by an earlier request that timed out.
@@ -340,6 +344,10 @@ export function initApp({ colleges = [] } = {}) {
     onStatusChange: (college, status) => changeApplicationStatus(college, status),
     onDeadlineChange: (college, deadline) => changeDeadline(college, deadline),
     onDelete: (college) => requestDeleteCollege(college),
+    onChecklistLoad: (college) => getChecklist(college.id),
+    onChecklistAdd: (college, text) => addChecklistItem(college.id, text),
+    onChecklistToggle: (college, item, done) => updateChecklistItem(college.id, item.id, done),
+    onChecklistRemove: (college, item) => deleteChecklistItem(college.id, item.id),
   });
   initForm({ lookup: lookupCollege, onSubmit: saveNewCollege });
   initGraveyard(container, {

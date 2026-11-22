@@ -8,6 +8,7 @@ export const APPLICATION_STATUSES = ['pending', 'submitted', 'accepted', 'reject
 const NOT_AVAILABLE = 'Not available';
 const NO_DEADLINE = 'No deadline set';
 const DEADLINE_PASSED = 'Deadline passed';
+const NO_MAJORS = 'None added';
 
 let handlers = {};
 let listenersBound = false;
@@ -62,12 +63,16 @@ export function formatDaysRemaining(deadline, today = new Date()) {
   return days === 1 ? '1 day' : `${days} days`;
 }
 
-/** Formats the acceptance rate. The database stores a percent, such as 3.45. */
-export function formatAcceptanceRate(rate) {
-  if (rate === null || rate === undefined || rate === '') return NOT_AVAILABLE;
-  const value = Number(rate);
-  if (!Number.isFinite(value)) return NOT_AVAILABLE;
-  return `${value}%`;
+/**
+ * Formats a college's majors for the detail view (read-only there).
+ * @param {unknown} majors The saved majors array.
+ * @returns {string} "Biology, Chemistry", or "None added" when there are none.
+ */
+export function formatMajors(majors) {
+  const list = Array.isArray(majors)
+    ? majors.map((major) => String(major ?? '').trim()).filter(Boolean)
+    : [];
+  return list.length ? list.join(', ') : NO_MAJORS;
 }
 
 function showText(id, text) {
@@ -83,6 +88,179 @@ function setPressedStatus(status) {
 function showStatusMessage(text) {
   const message = el('detail-status-message');
   if (message) message.textContent = text;
+}
+
+// ---------- Supplemental checklist (below the status buttons) ----------
+
+export const CHECKLIST_MESSAGES = Object.freeze({
+  LOADING: 'Loading checklist...',
+  EMPTY_TEXT: 'Enter text for the checklist item.',
+  NO_ITEMS: 'No checklist items yet.',
+});
+
+// Increases on every open and close, so a response that arrives after the dialog moved on
+// (another college, or the same college reopened) is dropped instead of rendered.
+let checklistView = 0;
+
+const errorText = (error) => error?.message || 'unknown error';
+
+function showChecklistMessage(text) {
+  const message = el('detail-checklist-message');
+  if (message) message.textContent = text;
+}
+
+function checklistIsCurrent(college, view) {
+  return currentCollege === college && checklistView === view;
+}
+
+function setChecklistFormEnabled(enabled) {
+  const input = el('detail-checklist-input');
+  const add = el('detail-checklist-add');
+  if (input) input.disabled = !enabled;
+  if (add) add.disabled = !enabled;
+}
+
+function itemCountMessage(list) {
+  return list.children.length ? '' : CHECKLIST_MESSAGES.NO_ITEMS;
+}
+
+// Builds one row: a labelled checkbox with the item text (set as text, never as HTML) and a
+// Remove button. The checkbox and button call the handlers with the item record.
+function createChecklistRow(college, view, item) {
+  const row = document.createElement('li');
+  row.className = 'checklist-item';
+  row.dataset.itemId = String(item.id);
+
+  const label = document.createElement('label');
+  label.className = 'checklist-item__label';
+  const checkbox = document.createElement('input');
+  checkbox.type = 'checkbox';
+  checkbox.className = 'checklist-item__check';
+  checkbox.checked = item.done === true;
+  checkbox.disabled = !handlers.onChecklistToggle;
+  const text = document.createElement('span');
+  text.className = 'checklist-item__text';
+  text.textContent = String(item.text ?? '');
+  label.append(checkbox, text);
+
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'btn btn--checklist-remove';
+  remove.textContent = 'Remove';
+  remove.setAttribute('aria-label', `Remove ${text.textContent}`);
+  remove.disabled = !handlers.onChecklistRemove;
+
+  row.classList.toggle('checklist-item--done', checkbox.checked);
+  row.append(label, remove);
+
+  checkbox.addEventListener('change', () => handleChecklistToggle(college, view, item, checkbox, row));
+  remove.addEventListener('click', () => handleChecklistRemove(college, view, item, remove, row));
+  return row;
+}
+
+function renderChecklist(college, view, items) {
+  const list = el('detail-checklist-items');
+  list.replaceChildren(...items.map((item) => createChecklistRow(college, view, item)));
+  showChecklistMessage(itemCountMessage(list));
+}
+
+function resetChecklist() {
+  checklistView += 1;
+  el('detail-checklist-items')?.replaceChildren();
+  const input = el('detail-checklist-input');
+  if (input) input.value = '';
+  showChecklistMessage('');
+}
+
+// Shows "Loading checklist..." and renders the items only if the dialog still shows the same view.
+async function loadChecklist(college) {
+  const view = checklistView;
+  setChecklistFormEnabled(Boolean(handlers.onChecklistAdd));
+  if (!handlers.onChecklistLoad) return;
+  showChecklistMessage(CHECKLIST_MESSAGES.LOADING);
+  try {
+    const items = await handlers.onChecklistLoad(college);
+    if (!checklistIsCurrent(college, view)) return;
+    renderChecklist(college, view, Array.isArray(items) ? items : []);
+  } catch (error) {
+    if (checklistIsCurrent(college, view)) {
+      showChecklistMessage(`Could not load the checklist: ${errorText(error)}`);
+    }
+  }
+}
+
+// Adds an item. Blank text sends no request. On success the row is appended and the input
+// cleared; on failure the text stays so the user can try again.
+async function handleChecklistAdd() {
+  const college = currentCollege;
+  if (!college || !handlers.onChecklistAdd) return;
+  const view = checklistView;
+  const input = el('detail-checklist-input');
+  const add = el('detail-checklist-add');
+  const text = input.value.trim();
+  if (!text) {
+    showChecklistMessage(CHECKLIST_MESSAGES.EMPTY_TEXT);
+    input.focus?.();
+    return;
+  }
+  if (add.disabled) return; // An add is already running.
+  add.disabled = true;
+  showChecklistMessage('');
+  try {
+    const saved = await handlers.onChecklistAdd(college, text);
+    if (!checklistIsCurrent(college, view)) return;
+    const item = saved && typeof saved === 'object' ? saved : { text, done: false };
+    const list = el('detail-checklist-items');
+    list.append(createChecklistRow(college, view, item));
+    input.value = '';
+    showChecklistMessage('');
+  } catch (error) {
+    if (checklistIsCurrent(college, view)) {
+      showChecklistMessage(`Could not add the item: ${errorText(error)}`);
+    }
+  } finally {
+    if (checklistIsCurrent(college, view)) add.disabled = !handlers.onChecklistAdd;
+  }
+}
+
+// Saves a check or uncheck. The checkbox is disabled while saving and goes back to its
+// previous state if the save fails.
+async function handleChecklistToggle(college, view, item, checkbox, row) {
+  if (!handlers.onChecklistToggle) return;
+  const done = checkbox.checked;
+  checkbox.disabled = true;
+  try {
+    const saved = await handlers.onChecklistToggle(college, item, done);
+    item.done = typeof saved?.done === 'boolean' ? saved.done : done;
+    checkbox.checked = item.done;
+    row.classList.toggle('checklist-item--done', item.done);
+    if (checklistIsCurrent(college, view)) showChecklistMessage('');
+  } catch (error) {
+    checkbox.checked = !done;
+    if (checklistIsCurrent(college, view)) {
+      showChecklistMessage(`Could not update the item: ${errorText(error)}`);
+    }
+  } finally {
+    checkbox.disabled = !handlers.onChecklistToggle;
+  }
+}
+
+// Removes the row only after the server confirms the delete.
+async function handleChecklistRemove(college, view, item, button, row) {
+  if (!handlers.onChecklistRemove || button.disabled) return;
+  button.disabled = true;
+  try {
+    await handlers.onChecklistRemove(college, item);
+    row.remove();
+    if (checklistIsCurrent(college, view)) {
+      showChecklistMessage(itemCountMessage(el('detail-checklist-items')));
+    }
+  } catch (error) {
+    button.disabled = !handlers.onChecklistRemove;
+    if (checklistIsCurrent(college, view)) {
+      showChecklistMessage(`Could not remove the item: ${errorText(error)}`);
+    }
+  }
 }
 
 // Binds the close and status handlers once, on the first call to initDetailModal.
@@ -107,6 +285,13 @@ function bindListeners() {
   dialog.addEventListener('close', () => {
     currentCollege = null;
     showStatusMessage('');
+    resetChecklist();
+  });
+
+  // Enter in the input submits this small form; preventDefault keeps the page from reloading.
+  el('detail-checklist-form')?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    handleChecklistAdd();
   });
 
   el('detail-deadline-input').addEventListener('change', () => handleDeadlineChange());
@@ -201,6 +386,15 @@ async function handleDeleteClick() {
  *   Deletes the college, after its own confirmation. Resolve true when the college was deleted: the
  *   dialog then closes. Resolve false (cancelled or failed) to keep it open. A rejection shows the
  *   error in the dialog. Enables the Delete button.
+ * @param {(college: object) => Promise<object[]>} [callbacks.onChecklistLoad]
+ *   Loads the college's checklist items when the dialog opens.
+ * @param {(college: object, text: string) => Promise<object>} [callbacks.onChecklistAdd]
+ *   Saves a new item (text already trimmed, never blank) and resolves with the saved item.
+ *   Enables the checklist input and Add button.
+ * @param {(college: object, item: object, done: boolean) => Promise<object|void>} [callbacks.onChecklistToggle]
+ *   Saves a checked or unchecked item. On rejection the checkbox returns to its previous state.
+ * @param {(college: object, item: object) => Promise<unknown>} [callbacks.onChecklistRemove]
+ *   Deletes an item. The row is removed only after this resolves.
  */
 export function initDetailModal(callbacks = {}) {
   handlers = callbacks;
@@ -225,7 +419,8 @@ export function openDetailModal(college, details = {}) {
   showText('detail-college-name', college.name);
   showText('detail-location', college.location);
   showText('detail-state', normalizeState(college.state) ?? college.state);
-  showText('detail-acceptance-rate', formatAcceptanceRate(college.acceptance_rate ?? college.acceptanceRate));
+  const majorsNode = el('detail-majors');
+  if (majorsNode) majorsNode.textContent = formatMajors(college.majors);
   showDeadlineFields(deadline);
 
   // The date input is editable only when app.js supplies onDeadlineChange.
@@ -236,6 +431,10 @@ export function openDetailModal(college, details = {}) {
 
   setPressedStatus(status);
   showStatusMessage('');
+
+  // A new view: earlier checklist responses are dropped, then this college's items load.
+  resetChecklist();
+  loadChecklist(college);
 
   dialog.classList.add('dialog--fade-in');
   if (!dialog.open) dialog.showModal();

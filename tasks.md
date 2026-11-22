@@ -2,7 +2,9 @@
 
 ## Overview
 
-Tasks run in order. Each task depends on the one before it, so the tracker runs one task at a time. Tasks 1 through 32 are complete. Work resumes at Task 33.
+Tasks run in order. Each task depends on the one before it, so the tracker runs one task at a time. Tasks 1 through 56 are complete. Task 57 (final verification for the Add College fix) is open.
+
+Acceptance rate was removed from the app in Task 55. Earlier tasks that mention it keep the text struck through (~~like this~~) with a note, as a record of what was built at the time.
 
 Each task lists its steps and verification checks as plain bullets. Only the top-level task line is a checkbox, so the tracker counts one item per task.
 
@@ -53,7 +55,13 @@ Each task lists its steps and verification checks as plain bullets. Only the top
     { "wave": 40, "tasks": ["43"] },
     { "wave": 41, "tasks": ["44", "45", "46", "47"] },
     { "wave": 42, "tasks": ["48"] },
-    { "wave": 43, "tasks": ["49"] }
+    { "wave": 43, "tasks": ["49"] },
+    { "wave": 44, "tasks": ["50"] },
+    { "wave": 45, "tasks": ["51"] },
+    { "wave": 46, "tasks": ["52"] },
+    { "wave": 47, "tasks": ["53", "54", "55"] },
+    { "wave": 48, "tasks": ["56"] },
+    { "wave": 49, "tasks": ["57"] }
   ]
 }
 ```
@@ -94,7 +102,8 @@ Each task lists its steps and verification checks as plain bullets. Only the top
   - Steps:
     1. Create backend/db/schema.sql with table definitions:
        - students (id, email, name, created_at)
-       - colleges (id, student_id, name, state, location, acceptance_rate, scorecard_id, created_at)
+       - colleges (id, student_id, name, state, location, ~~acceptance_rate,~~ scorecard_id, created_at)
+       - Note: acceptance rate was removed in Task 55. `acceptance_rate` was dropped and `majors` added by the migration in Task 52.
        - applications (id, student_id, college_id, status, deadline_date, days_remaining, submitted_at, created_at, updated_at)
     2. Add indexes on student_id and college_id.
     3. Create backend/db/init.js script to run schema.sql.
@@ -136,7 +145,8 @@ Each task lists its steps and verification checks as plain bullets. Only the top
     4. Implement searchCollege(collegeName).
     5. Create backend/routes/lookup.js.
   - Verification:
-    - GET /api/lookup/college?name=Harvard returns name, state, and acceptance_rate.
+    - GET /api/lookup/college?name=Harvard returns name, state~~, and acceptance_rate~~.
+    - Note: acceptance rate was removed in Task 55. The lookup now returns name, city (location) and state only.
     - A non-existent college returns a clear error.
 
 - [x] 7. Application Status Endpoints
@@ -227,7 +237,7 @@ Each task lists its steps and verification checks as plain bullets. Only the top
   - Description: Create modal popup for college details.
   - Steps:
     1. Create frontend/js/ui/modal.js with openDetailModal() and closeDetailModal().
-    2. Display name, location, state, acceptance rate, and deadline info.
+    2. Display name, location, state, ~~acceptance rate,~~ and deadline info. (Note: acceptance rate was removed in Task 55; the detail view now also shows majors and the supplemental checklist, Tasks 53 and 54.)
     3. Add application status buttons.
     4. Handle close events from the close button, backdrop click, and Escape key.
   - Verification:
@@ -379,12 +389,13 @@ Each task lists its steps and verification checks as plain bullets. Only the top
 - [x] 28. Missing Lookup Data Dialog
   - Description: When a looked-up college lacks attributes, show a dialog that lists every missing attribute with an input for each.
   - Steps:
-    1. Fix lookupController so a missing acceptance rate returns null, not "NaN".
-    2. Add a parchment dialog that lists all missing attributes (location, state, acceptance rate) with one input each.
-    3. Validate the entries (rate 0 to 100, valid state, location length) and copy them into the add-college form on Continue.
+    1. Fix lookupController so a missing ~~acceptance rate~~ attribute returns null, not "NaN".
+    2. Add a parchment dialog that lists all missing attributes (location, state~~, acceptance rate~~) with one input each.
+    3. Validate the entries (~~rate 0 to 100,~~ valid state, location length) and copy them into the add-college form on Continue.
     4. Add a Skip button. Show no dialog when nothing is missing.
   - Verification:
-    - A college with no acceptance rate opens the dialog. The entered values appear in the form.
+    - A college with no ~~acceptance rate~~ location or state opens the dialog. The entered values appear in the form.
+  - Note: acceptance rate was removed in Task 55. The dialog now covers location and state only.
 
 - [x] 29. Full State Names
   - Description: Store and show full state names instead of two-letter codes.
@@ -453,7 +464,7 @@ Each task lists its steps and verification checks as plain bullets. Only the top
 - [x] 35. Render Deployment Config & Docs
   - Description: Add the files and steps needed to deploy to Render with a hosted PostgreSQL database.
   - Steps:
-    1. Add render.yaml with a Node web service (build npm ci, start npm start, health check path /api/health) and a PostgreSQL database, with DATABASE_URL taken from the database and secrets (COLLEGE_SCORECARD_API_KEY) marked sync: false.
+    1. Add render.yaml with a Node web service (build npm ci, start npm start, health check path /api/health, changed to /api/ready in Task 51) and a PostgreSQL database, with DATABASE_URL taken from the database and secrets (COLLEGE_SCORECARD_API_KEY) marked sync: false.
     2. Make backend/db/connection.js accept an SSL setting for hosted databases (for example DATABASE_SSL=true or ssl when NODE_ENV=production), without breaking local use.
     3. Verify backend/db/init.js plus schema.sql alone creates the current schema (full state names VARCHAR(50), unique index on applications.college_id) on an empty database. Use a temporary scratch database and drop it afterwards.
     4. Update backend/config/.env.example with every variable the app reads.
@@ -601,6 +612,85 @@ Refer to requirements.md section 3.6 and design.md section 3.6. Decisions: pixel
     4. Test the sizing rules and edge cases, and measure the signs in Chrome at desktop and 375px for overflow and overlap.
   - Verification:
     - Names from 3 to 80 characters fit on the sign at both widths, with no overflow and no overlap with the zombie. The sunflower shows no text.
+
+- [x] 50. Zombie Never Overlaps the Sunflower
+  - Description: Make the sunflower smaller so the zombie never overlaps it, even at one day remaining.
+  - Steps:
+    1. Redraw the sunflower at 18 x 18 art pixels (4.5rem), with eight petals.
+    2. Align it to the right edge of the lane end.
+    3. Add a test that checks the space at the end of the lane from the CSS values, and measure the gap in Chrome over the walk cycle.
+  - Verification:
+    - At 1, 2, 3 and 7 days remaining the zombie and sunflower never touch, at desktop and 375px widths.
+
+## Add College Fix: Database Connection, Majors & Supplemental Checklist
+
+Refer to `.kiro/specs/add-college-db-majors-checklist/` (bugfix.md, design.md, tasks.md), requirements.md sections 3.1, 3.3 and 3.7, and design.md sections 3.1, 4.1, 5, 7 and 8.4. The Render-account steps in DEPLOY.md are manual steps for the owner.
+
+- [x] 51. Database Startup Checks, Readiness & Safe Errors
+  - Description: Fix "Failed to create student: connect ECONNREFUSED" on Render. A misconfigured production deploy now fails at start instead of serving errors, the health check sees the database, and database outages reach the client as a safe 503.
+  - Steps:
+    1. Add backend/db/startupChecks.js with checkDatabaseUrl() and decideStart(): production refuses a missing, invalid, host-less or localhost DATABASE_URL (ALLOW_LOCAL_DATABASE_URL=true is for tests only).
+    2. In backend/server.js startServer(), run the URL check and testConnection() before app.listen. In production either failure exits with code 1 without opening the port. Outside production the server still listens.
+    3. Add backend/config/env.js loadEnv(), which loads the root .env and backend/config/.env by absolute path, and call it first in server.js, connection.js and every db script. testConnection() logs the host/database and TLS mode, then the result.
+    4. Add pingDatabase(2000) and GET /api/ready (200 database ok, 503 DATABASE_UNAVAILABLE, not rate limited, no-store). Set healthCheckPath: /api/ready in render.yaml. /api/health is unchanged.
+    5. Add backend/db/errors.js (isConnectionError, DatabaseUnavailableError, wrapError, sendError) and use it in connection.js, every controller and every route.
+  - Verification:
+    - tests/db-bug-condition.test.js, tests/startup-health.test.js, tests/db-connection-fix.test.js and tests/db-unavailable.test.js pass. No log line or response contains the password, user name or URL.
+
+- [x] 52. Majors & Checklist Schema Migration
+  - Description: Add storage for majors and checklist items, and drop acceptance_rate, without losing college data.
+  - Steps:
+    1. Back up the local database with pg_dump to a file outside the repo.
+    2. Update schema.sql: colleges.majors TEXT[] NOT NULL DEFAULT '{}', no acceptance_rate, the college_checklist_items table (ON DELETE CASCADE, non-blank text of at most 200 characters) and idx_checklist_college_id.
+    3. Add backend/db/migrate-majors-checklist.js and npm run db:migrate: one transaction, a --report mode, a JSON backup of the dropped rates in the temp folder, a row-count check, safe to run again.
+    4. Log "Database schema is out of date. Run npm run db:migrate." at startup when the schema is behind.
+  - Verification:
+    - tests/migrate-majors-checklist.test.js passes on a throwaway schema. The local database is migrated and keeps its colleges.
+
+- [x] 53. Majors Chips
+  - Description: Let the student enter several intended majors per college as removable chips in the Add College form, and show them read-only in the detail view.
+  - Steps:
+    1. Add backend/utils/majors.js normalizeMajors(): trim, drop empty, case-insensitive dedupe keeping the first spelling, at most 20 majors of 100 characters. POST /api/colleges stores majors; errors return 400 ADD_ERROR.
+    2. Add frontend/js/ui/majors.js with the same rules. Enter or Add creates a chip, Enter never submits, limit messages keep the text in the input.
+    3. Show majors in the detail view, joined with commas, or "None added".
+    4. Style chips like the existing parchment buttons, as the owner chose.
+  - Verification:
+    - tests/majors.test.js passes, including the frontend and backend normalizers agreeing on random lists. A failed save keeps the chips.
+
+- [x] 54. Supplemental Checklist
+  - Description: Add a per-college checklist in the detail view, directly below the status buttons.
+  - Steps:
+    1. Add the checklist controller and routes at /api/colleges/:collegeId/checklist (GET, POST, PATCH, DELETE) with validation, per-college isolation and a 50-item limit. Deleting a college deletes its items.
+    2. Add the checklist section to the detail dialog and the client functions. Empty text shows "Enter text for the checklist item." with no request. A failed toggle restores the checkbox. A row is removed only after the server confirms.
+    3. Keep the checklist out of the Add College form.
+  - Verification:
+    - tests/checklist.test.js passes, including the random add, toggle and remove sequence that matches a model after a reload.
+
+- [x] 55. Name-Only Tombstone & Acceptance Rate Removal
+  - Description: Show only the college name and the submitted checkmark on a tombstone, and remove acceptance rate from the whole app.
+  - Steps:
+    1. Keep tombstone.js to the name, the fog and the submitted checkmark, with a comment stating the rule.
+    2. Remove acceptance rate from the lookup fields, controllers, form, missing-info dialog, detail view, CSS and tests. Requests that send it are treated as if it were absent.
+  - Verification:
+    - tests/tombstone.test.js and tests/acceptance-rate-removal.test.js pass. A scan of backend/ and frontend/ finds no acceptance rate outside the migration.
+
+- [x] 56. Render Steps & Documentation
+  - Description: Document the Render fix and bring the project documents in line with the new features.
+  - Steps:
+    1. Update DEPLOY.md (health check /api/ready, db:migrate, the manual ECONNREFUSED fix steps, local development against the Render database) and backend/config/.env.example.
+    2. Update requirements.md, design.md, this file and .kiro/steering/tech-stack.md for majors, the checklist, the name-only tombstone, /api/ready, the startup checks and the removal of acceptance rate.
+  - Verification:
+    - tests/env-config.test.js and tests/render-config.test.js pass. A scan of these documents finds acceptance rate only as struck-through history with a note.
+
+- [ ] 57. Verify the Add College Fix
+  - Description: Confirm the fix and that nothing else changed.
+  - Steps:
+    1. Re-run tests/db-bug-condition.test.js and tests/db-preservation.test.js.
+    2. Run the full suite with npm test (and E2E_LIVE=1 for e2e-flow).
+    3. Run the integration flow: add a college with two majors and a deadline, reload, add and check checklist items, reload, delete the college and confirm its items are gone.
+    4. Compare the student row count with the count recorded before the tests.
+  - Verification:
+    - All tests pass and the student row count is unchanged.
 
 ## Notes
 

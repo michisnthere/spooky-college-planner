@@ -63,13 +63,12 @@ async function withBaseUrl(baseUrl, fn) {
   }
 }
 
-// Shape returned by lookupController.js: acceptanceRate is a string with two decimals.
+// Shape returned by lookupController.js.
 const HARVARD = {
   id: 166027,
   name: 'Harvard University',
   city: 'Cambridge',
   state: 'Massachusetts',
-  acceptanceRate: '3.59',
   scorecardId: 166027,
 };
 
@@ -176,7 +175,7 @@ test('a network failure shows the lookup error, stops the spinner, and keeps man
   });
 });
 
-test('selecting a suggestion from the real lookup fills location, state, and acceptance rate', async () => {
+test('selecting a suggestion from the real lookup fills name, location, and state', async () => {
   const { initForm, resetForm, getFormData } = await load();
   const { lookupCollege } = await import(pathToFileURL(path.join(FRONTEND, 'js', 'api', 'client.js')).href);
   const server = await startLookupServer([HARVARD]);
@@ -191,7 +190,6 @@ test('selecting a suggestion from the real lookup fills location, state, and acc
       assert.equal($('college-search').value, 'Harvard University');
       assert.equal($('college-location').value, 'Cambridge');
       assert.equal($('college-state').value, 'Massachusetts');
-      assert.equal($('college-acceptance-rate').value, '3.59');
       assert.equal(getFormData().scorecardId, 166027);
       assert.equal($('college-suggestions').hidden, true, 'list closes after a pick');
     });

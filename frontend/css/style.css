@@ -627,7 +627,6 @@ dialog::backdrop {
 #college-search,
 #college-location,
 #college-state,
-#college-acceptance-rate,
 #college-deadline,
 #detail-deadline-input {
   width: 100%;
@@ -681,6 +680,86 @@ dialog::backdrop {
 
 .search-input-wrap {
   position: relative;
+}
+
+/* Intended majors: text input with an Add button, then removable chips styled like the
+   parchment buttons (parchment fill, pixel font, ink border). */
+.majors-input-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.majors-input-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.form-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-ink-soft);
+  text-shadow: none;
+}
+
+.majors-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.majors-list:empty {
+  display: none;
+}
+
+.major-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 100%;
+  padding: 0.3rem 0.35rem 0.3rem 0.6rem;
+  border: var(--px) solid var(--color-ink);
+  border-radius: 0;
+  background: var(--color-parchment-field);
+  color: var(--color-ink);
+  font-family: var(--font-pixel-small);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-shadow: none;
+  box-shadow:
+    inset 0 calc(-1 * var(--px)) 0 rgba(0, 0, 0, 0.45),
+    0 var(--px) 0 #03050f;
+}
+
+.major-chip__text {
+  overflow-wrap: anywhere;
+}
+
+.major-chip__remove {
+  flex: none;
+  padding: 0 0.3rem;
+  border: var(--px) solid var(--color-ink);
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.major-chip__remove:hover {
+  background: var(--color-electric);
+  color: #ffffff;
+  border-color: #ffffff;
+}
+
+.major-chip__remove:focus-visible {
+  outline: var(--px) solid var(--color-yellow);
+  outline-offset: var(--px);
 }
 
 .search-input-wrap input {
@@ -809,7 +888,7 @@ dialog::backdrop {
 .detail-list dd,
 #detail-location,
 #detail-state,
-#detail-acceptance-rate,
+#detail-majors,
 #detail-deadline {
   margin: 0;
   color: var(--color-ink);
@@ -847,6 +926,109 @@ dialog::backdrop {
 
 .btn--status {
   min-width: 6.5rem;
+}
+
+/* Supplemental checklist, directly below the status buttons. Rows use the parchment field
+   colors, the pixel font and the same ink borders as the buttons. */
+.detail-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border: var(--px) solid var(--color-royal);
+  border-radius: 0;
+}
+
+.detail-checklist-title {
+  margin: 0;
+  font-family: var(--font-pixel-small);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-ink);
+  text-shadow: none;
+}
+
+.checklist-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checklist-items:empty {
+  display: none;
+}
+
+.checklist-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.4rem 0.35rem 0.6rem;
+  border: var(--px) solid var(--color-ink);
+  border-radius: 0;
+  background: var(--color-parchment-field);
+  color: var(--color-ink);
+  font-family: var(--font-pixel-small);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.checklist-item__label {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.checklist-item__check {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--color-yellow);
+}
+
+.checklist-item__text {
+  overflow-wrap: anywhere;
+}
+
+.checklist-item--done .checklist-item__text {
+  color: var(--color-ink-soft);
+  text-decoration: line-through;
+}
+
+.btn--checklist-remove {
+  flex: none;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.7rem;
+}
+
+.checklist-form {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.checklist-form input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.55rem 0.65rem;
+  border: var(--px) solid var(--color-parchment-edge);
+  border-radius: 0;
+  background: var(--color-parchment-field);
+  color: var(--color-ink);
+  text-shadow: none;
+}
+
+.checklist-form input:focus {
+  outline: var(--px) solid var(--color-yellow);
+  outline-offset: 0;
+  border-color: var(--color-yellow);
 }
 
 /* Delete button in the detail dialog: red, alone below the status box. */
@@ -1147,6 +1329,9 @@ dialog::backdrop {
   transition: left 0.8s steps(16, end);
 }
 
+/* The end of the lane. Its contents sit against the right edge, so the sunflower stays clear of
+   the zombie: at the finish the zombie ends 4rem past the path (9.5rem from the edge), and the
+   4.5rem sunflower plus the 0.5rem edge gap leave 0.5rem between them. */
 .deadline-lane__end {
   position: absolute;
   top: 50%;
@@ -1154,7 +1339,7 @@ dialog::backdrop {
   transform: translateY(-50%);
   width: 7.5rem;
   display: flex;
-  justify-content: center;
+  justify-content: flex-end;
 }
 
 .deadline-lane__message {
@@ -1175,11 +1360,11 @@ dialog::backdrop {
   image-rendering: pixelated;
 }
 
-/* Sunflower end marker: a 30 x 30 sprite. It shows no text: the name is on the lane sign. */
+/* Sunflower end marker: an 18 x 18 sprite. It shows no text: the name is on the lane sign. */
 .lane-sunflower {
   position: relative;
-  width: 7.5rem;
-  height: 7.5rem;
+  width: 4.5rem;
+  height: 4.5rem;
   display: grid;
   place-items: center;
   background: url("../assets/sunflower.svg") center / 100% 100% no-repeat;

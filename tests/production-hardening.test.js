@@ -110,7 +110,7 @@ test('development ignores X-Forwarded-For, so one client cannot dodge a limit by
 
 test('production trusts one proxy hop, so each forwarded client IP gets its own bucket', async () => {
   // Production exits when the database is down, so this one uses the real .env database.
-  start(3946, { NODE_ENV: 'production', DATABASE_URL: undefined, RATE_LIMIT_MAX: '2' });
+  start(3946, { NODE_ENV: 'production', DATABASE_URL: undefined, ALLOW_LOCAL_DATABASE_URL: 'true', RATE_LIMIT_MAX: '2' });
   await waitUp(3946);
   const hit = (ip) => get(3946, '/api/colleges?student_id=00000000-0000-4000-8000-000000000000', { 'X-Forwarded-For': ip });
   assert.notEqual((await hit('203.0.113.1')).status, 429);

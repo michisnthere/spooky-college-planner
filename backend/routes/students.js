@@ -4,6 +4,7 @@
 const express = require('express');
 const router = express.Router();
 const { createStudent } = require('../controllers/studentController');
+const { sendError } = require('../db/errors');
 
 // POST /api/students
 router.post('/', async (req, res) => {
@@ -16,11 +17,7 @@ router.post('/', async (req, res) => {
       message: 'Student created successfully',
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      error: error.message,
-      code: 'CREATE_ERROR',
-    });
+    sendError(res, error, 500, 'CREATE_ERROR');
   }
 });
 

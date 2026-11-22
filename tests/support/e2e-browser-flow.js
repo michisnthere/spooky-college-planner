@@ -39,9 +39,9 @@ function localDate(offsetDays) {
 const expectedPercent = (days) => Math.min(100, Math.max(0, ((TOTAL_DAYS - days) / TOTAL_DAYS) * 100));
 
 const COLLEGES = [
-  { name: 'E2E Browser Soon University', state: 'MA', location: 'Boston, MA', rate: '42.5', days: 1 },
-  { name: 'E2E Browser Mid College', state: 'OH', location: 'Columbus, OH', rate: '38', days: 60 },
-  { name: 'E2E Browser Far Institute', state: 'CA', location: 'Pasadena, CA', rate: '55', days: 400 },
+  { name: 'E2E Browser Soon University', state: 'MA', location: 'Boston, MA', days: 1 },
+  { name: 'E2E Browser Mid College', state: 'OH', location: 'Columbus, OH', days: 60 },
+  { name: 'E2E Browser Far Institute', state: 'CA', location: 'Pasadena, CA', days: 400 },
 ];
 const SOON = COLLEGES[0];
 const MID = COLLEGES[1];
@@ -51,9 +51,9 @@ const MID_NEW_DAYS = 30;
 const FULL_STATE = { MA: 'Massachusetts', OH: 'Ohio', CA: 'California' };
 // Lookup results the page receives while stubLookup is set (the real Scorecard is not needed for the dialog check).
 const LOOKUP_STUBS = {
-  'E2E Missing University': { id: 9101, name: 'E2E Missing University', state: null, city: null, acceptanceRate: null, scorecardId: 9101 },
-  'E2E Rate Missing College': { id: 9102, name: 'E2E Rate Missing College', state: 'Ohio', city: 'Dayton', acceptanceRate: null, scorecardId: 9102 },
-  'E2E Complete College': { id: 9103, name: 'E2E Complete College', state: 'Ohio', city: 'Dayton', acceptanceRate: '12.50', scorecardId: 9103 },
+  'E2E Missing University': { id: 9101, name: 'E2E Missing University', state: null, city: null, scorecardId: 9101 },
+  'E2E State Missing College': { id: 9102, name: 'E2E State Missing College', state: null, city: 'Dayton', scorecardId: 9102 },
+  'E2E Complete College': { id: 9103, name: 'E2E Complete College', state: 'Ohio', city: 'Dayton', scorecardId: 9103 },
 };
 
 async function main() {
@@ -147,7 +147,6 @@ async function main() {
         };
         set('college-location', c.location);
         set('college-state', c.state);
-        set('college-acceptance-rate', c.rate);
         set('college-deadline', c.date);
       }, { ...college, date: localDate(college.days) });
       await page.click('#add-college-submit');
@@ -168,12 +167,11 @@ async function main() {
       name: document.getElementById('detail-college-name').textContent.trim(),
       location: document.getElementById('detail-location').textContent.trim(),
       state: document.getElementById('detail-state').textContent.trim(),
-      rate: document.getElementById('detail-acceptance-rate').textContent.trim(),
       days: document.getElementById('detail-days-remaining').textContent.trim(),
     }));
     check('detail view shows the saved college facts',
-      detail.name === SOON.name && detail.location === SOON.location && detail.state === FULL_STATE[SOON.state]
-      && detail.rate.startsWith('42.5'), JSON.stringify(detail));
+      detail.name === SOON.name && detail.location === SOON.location && detail.state === FULL_STATE[SOON.state],
+      JSON.stringify(detail));
     check('detail view shows 1 day remaining for the very soon deadline', /^1 day/.test(detail.days), detail.days);
     await page.click('#detail-close-button');
 
@@ -257,12 +255,7 @@ async function main() {
       summary: document.getElementById('missing-info-summary').textContent,
     }));
     check('the dialog lists every missing attribute with one input each',
-      dlg.keys.join() === 'location,state,acceptanceRate' && /location, state and acceptance rate/.test(dlg.summary), JSON.stringify(dlg));
-    await page.type('#missing-info-fields [data-key="acceptanceRate"]', '150');
-    await page.click('#missing-info-save');
-    const badRate = await page.$eval('#missing-info-message', (el) => el.textContent.trim());
-    check('an acceptance rate above 100 is rejected and the dialog stays open', /0 to 100/.test(badRate) && (await missingOpen()), badRate);
-    await page.$eval('#missing-info-fields [data-key="acceptanceRate"]', (el) => { el.value = '42.5'; });
+      dlg.keys.join() === 'location,state' && /location and state/.test(dlg.summary), JSON.stringify(dlg));
     await page.type('#missing-info-fields [data-key="state"]', 'Narnia');
     await page.click('#missing-info-save');
     const badState = await page.$eval('#missing-info-message', (el) => el.textContent.trim());
@@ -274,19 +267,18 @@ async function main() {
     const filled = await page.evaluate(() => ({
       location: document.getElementById('college-location').value,
       state: document.getElementById('college-state').value,
-      rate: document.getElementById('college-acceptance-rate').value,
       addOpen: document.getElementById('add-college-dialog').open,
     }));
     check('Continue copies the values into the add-college form (code converted to the full name)',
-      filled.location === 'Dayton' && filled.state === 'Ohio' && filled.rate === '42.5' && filled.addOpen, JSON.stringify(filled));
-    await pick('E2E Rate Missing');
+      filled.location === 'Dayton' && filled.state === 'Ohio' && filled.addOpen, JSON.stringify(filled));
+    await pick('E2E State Missing');
     await waitDialogOpen('missing-info-dialog');
-    const onlyRate = await page.evaluate(() => [...document.querySelectorAll('#missing-info-fields input')].map((i) => i.dataset.key).join());
+    const onlyState = await page.evaluate(() => [...document.querySelectorAll('#missing-info-fields input')].map((i) => i.dataset.key).join());
     await page.click('#missing-info-skip');
     await page.waitForFunction(() => !document.getElementById('missing-info-dialog').open, { timeout: 3000 });
-    const afterSkip = await page.evaluate(() => ({ location: document.getElementById('college-location').value, rate: document.getElementById('college-acceptance-rate').value }));
-    check('a college missing only the rate asks only for the rate, and Skip leaves it empty for manual entry',
-      onlyRate === 'acceptanceRate' && afterSkip.location === 'Dayton' && afterSkip.rate === '', JSON.stringify({ onlyRate, afterSkip }));
+    const afterSkip = await page.evaluate(() => ({ location: document.getElementById('college-location').value, state: document.getElementById('college-state').value }));
+    check('a college missing only the state asks only for the state, and Skip leaves it empty for manual entry',
+      onlyState === 'state' && afterSkip.location === 'Dayton' && afterSkip.state === '', JSON.stringify({ onlyState, afterSkip }));
     await pick('E2E Complete');
     await page.waitForFunction(() => document.getElementById('college-location').value === 'Dayton', { timeout: 3000 });
     check('a complete lookup result opens no dialog', !(await missingOpen()));

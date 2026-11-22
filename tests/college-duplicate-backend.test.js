@@ -100,7 +100,6 @@ test('a saved college is returned by a later GET, which is what a page refresh d
     name: 'Task19 Persist College',
     state: 'CT',
     location: 'New Haven',
-    acceptanceRate: 4.6,
     scorecardId: '130794',
   });
   assert.equal(saved.status, 201);

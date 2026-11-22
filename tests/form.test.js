@@ -32,7 +32,6 @@ const HARVARD = {
   name: 'Harvard University',
   city: 'Cambridge',
   state: 'Massachusetts',
-  acceptanceRate: 3.59,
   scorecardId: 166027,
 };
 
@@ -117,7 +116,7 @@ test('the default lookup (no callback) reports not-found instead of crashing', a
   assert.equal($('college-lookup-message').textContent, MESSAGES.NOT_FOUND);
 });
 
-test('selecting a suggestion auto-fills location, state, and acceptance rate', async () => {
+test('selecting a suggestion auto-fills name, location, and state', async () => {
   const { initForm, resetForm, handleSearch, getFormData } = await form();
   initForm({ lookup: async () => [HARVARD] });
   resetForm();
@@ -126,7 +125,6 @@ test('selecting a suggestion auto-fills location, state, and acceptance rate', a
   assert.equal($('college-search').value, 'Harvard University');
   assert.equal($('college-location').value, 'Cambridge');
   assert.equal($('college-state').value, 'Massachusetts');
-  assert.equal($('college-acceptance-rate').value, '3.59');
   assert.equal(getFormData().scorecardId, 166027, 'selected college ID is kept for saving');
   assert.equal($('college-suggestions').hidden, true, 'list closes after selection');
 });
@@ -179,19 +177,18 @@ test('a failed save keeps the entered data so the user can retry', async () => {
   assert.equal($('add-college-submit').disabled, false, 'submit is usable again');
 });
 
-test('deadline picker value is read; past dates and out-of-range rates are rejected', async () => {
+test('deadline picker value is read; past dates and invalid states are rejected', async () => {
   const { getFormData, validateFormData, MESSAGES } = await form();
   $('college-deadline').value = '2099-01-15';
   assert.equal(getFormData().deadlineDate, '2099-01-15');
 
   const today = new Date(2026, 2, 10);
-  const base = { name: 'X', location: null, state: null, acceptanceRate: null, deadlineDate: null, scorecardId: null };
+  const base = { name: 'X', location: null, state: null, deadlineDate: null, scorecardId: null };
   assert.equal(validateFormData({ ...base, deadlineDate: '2026-03-09' }, today), MESSAGES.DATE_PAST, 'yesterday is rejected');
   assert.equal(validateFormData({ ...base, deadlineDate: '2026-03-10' }, today), null, 'today is accepted');
   assert.equal(validateFormData({ ...base, deadlineDate: '2026-02-31' }, today), MESSAGES.DATE_INVALID, 'impossible date rejected');
-  assert.equal(validateFormData({ ...base, acceptanceRate: 150 }, today), MESSAGES.RATE_RANGE);
-  assert.equal(validateFormData({ ...base, acceptanceRate: NaN }, today), MESSAGES.RATE_RANGE);
-  assert.equal(validateFormData({ ...base, acceptanceRate: 0 }, today), null, 'zero rate is valid');
+  assert.equal(validateFormData({ ...base, state: 'Narnia' }, today), MESSAGES.STATE_INVALID);
+  assert.equal(validateFormData({ ...base, state: 'Massachusetts' }, today), null, 'a real state is valid');
 });
 
 test('an older lookup that finishes late cannot overwrite newer suggestions', async () => {

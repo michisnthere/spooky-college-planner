@@ -358,3 +358,21 @@ test('sign: a very long name is capped at four visible lines, with the full name
   assert.match(rule, /overflow:\s*hidden/);
   assert.match(/\.lane-sign__board\s*\{([^}]*)\}/.exec(css)[1], /lane-sign\.svg/, 'the board carries the sprite');
 });
+
+test('sunflower: at the finish the zombie stops before the sunflower, with room for its walk bob', () => {
+  const css = fs.readFileSync(path.join(FRONTEND, 'css', 'style.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rule = (sel) => new RegExp(`(^|\\n)${sel.replace(/[.]/g, '\\.')}\\s*\\{([^}]*)\\}`).exec(css)[2];
+  const rem = (body, prop) => { const m = new RegExp(`(^|[;\\s])${prop}:\\s*([\\d.]+)rem`).exec(body); assert.ok(m, `${prop} in rem`); return Number(m[2]); };
+  const pathRight = Number(/margin:\s*0 ([\d.]+)rem 0/.exec(rule('.deadline-lane__path'))[1]);
+  const zombieWidth = rem(rule('.zombie'), 'width');
+  const flowerWidth = rem(rule('.lane-sunflower'), 'width');
+  const end = rule('.deadline-lane__end');
+  const endRight = rem(end, 'right');
+  assert.match(end, /justify-content:\s*flex-end/, 'the sunflower sits against the right edge of its slot');
+  const anim = fs.readFileSync(path.join(FRONTEND, 'css', 'animations.css'), 'utf8');
+  const bob = Math.max(...[.../@keyframes zombieWalk\s*\{([\s\S]*?)\n\}/.exec(anim)[1].matchAll(/translate\((\d+)px/g)].map((m) => Number(m[1]))) / 16;
+  const gap = pathRight - zombieWidth - bob - flowerWidth - endRight;
+  assert.ok(gap > 0, `the zombie (${zombieWidth}rem + ${bob}rem bob) and the sunflower (${flowerWidth}rem) fit in the ${pathRight}rem end space, gap ${gap}rem`);
+  const svg = fs.readFileSync(path.join(FRONTEND, 'assets', 'sunflower.svg'), 'utf8');
+  assert.match(svg, /viewBox="0 0 18 18" width="72" height="72"/, 'drawn on the 4 px grid at 4.5rem');
+});

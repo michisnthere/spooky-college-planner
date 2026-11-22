@@ -3,14 +3,7 @@
 
 const { randomUUID } = require('crypto');
 const { query } = require('../db/connection');
-
-// Some connection failures (for example "localhost" refused on both IPv6 and IPv4) arrive as an
-// AggregateError with an empty message. Fall back to the inner errors, then to the error code.
-const describeError = (error) =>
-  error.message ||
-  (Array.isArray(error.errors) && error.errors.map((e) => e.message || e.code).filter(Boolean).join('; ')) ||
-  error.code ||
-  'database error';
+const { isDatabaseUnavailable, wrapError } = require('../db/errors');
 
 // Creates a student row. The email is a unique placeholder, because the app has no sign-in yet.
 const createStudent = async () => {
@@ -21,9 +14,10 @@ const createStudent = async () => {
     );
     return result.rows[0];
   } catch (error) {
-    // The full error goes to the server log, so the cause shows up in the Render logs.
-    console.error('Failed to create student:', error);
-    throw new Error(`Failed to create student: ${describeError(error)}`);
+    // The full driver error goes to the server log, so the cause shows up in the Render logs.
+    // The client only gets "The database is unavailable right now" or "Failed to create student: ...".
+    console.error('Failed to create student:', isDatabaseUnavailable(error) && error.cause ? error.cause : error);
+    throw wrapError(error, 'Failed to create student: ');
   }
 };
 module.exports = {

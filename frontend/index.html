@@ -65,8 +65,14 @@
       </div>
 
       <div class="form-field">
-        <label for="college-acceptance-rate">Acceptance rate (%)</label>
-        <input type="number" id="college-acceptance-rate" name="acceptanceRate" min="0" max="100" step="0.1">
+        <label for="college-majors-input">Intended majors</label>
+        <div class="majors-input-row">
+          <input type="text" id="college-majors-input" name="majorsInput" autocomplete="off" aria-describedby="college-majors-hint college-majors-message">
+          <button type="button" class="btn btn--add-major" id="college-majors-add">Add</button>
+        </div>
+        <p class="form-hint" id="college-majors-hint">Press Enter or Add after each major. Up to 20.</p>
+        <ul class="majors-list" id="college-majors-list" role="list" aria-label="Intended majors"></ul>
+        <p class="form-message" id="college-majors-message" role="status" aria-live="polite"></p>
       </div>
 
       <div class="form-field">
@@ -108,8 +114,8 @@
       <dt>State</dt>
       <dd id="detail-state">State</dd>
 
-      <dt>Acceptance rate</dt>
-      <dd id="detail-acceptance-rate">Acceptance rate</dd>
+      <dt>Majors</dt>
+      <dd id="detail-majors">None added</dd>
 
       <dt>Deadline</dt>
       <dd id="detail-deadline">Deadline</dd>
@@ -131,6 +137,17 @@
       <button type="button" class="btn btn--status" data-status="rejected">Rejected</button>
       <button type="button" class="btn btn--status" data-status="waitlisted">Waitlisted</button>
     </fieldset>
+
+    <section class="detail-checklist" id="detail-checklist" aria-labelledby="detail-checklist-title">
+      <h3 class="detail-checklist-title" id="detail-checklist-title">Supplemental checklist</h3>
+      <ul class="checklist-items" id="detail-checklist-items" aria-label="Supplemental checklist items"></ul>
+      <form class="checklist-form" id="detail-checklist-form" novalidate>
+        <label class="visually-hidden" for="detail-checklist-input">New checklist item</label>
+        <input type="text" id="detail-checklist-input" name="checklistItem" maxlength="200" autocomplete="off" placeholder="Add an item, such as an essay" aria-describedby="detail-checklist-message">
+        <button type="submit" class="btn btn--checklist-add" id="detail-checklist-add">Add</button>
+      </form>
+      <p class="form-message" id="detail-checklist-message" role="status" aria-live="polite"></p>
+    </section>
 
     <p class="form-message" id="detail-status-message" role="status" aria-live="polite"></p>
     <div class="detail-danger">

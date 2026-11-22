@@ -1,11 +1,10 @@
 // frontend/js/ui/missing-info.js
-// Dialog shown when a looked-up college lacks location, state, or acceptance rate.
+// Dialog shown when a looked-up college lacks location or state.
 // It lists every missing attribute, gives one input for each, validates the entries, and
 // resolves with the values the user typed. A native <dialog>, like the other dialogs.
 import { normalizeState } from './states.js';
 
 export const MISSING_MESSAGES = Object.freeze({
-  RATE: 'Acceptance rate must be a number from 0 to 100.',
   STATE: 'Enter a US state or territory, such as Massachusetts or MA.',
   LOCATION: 'Location must be 255 characters or fewer.',
 });
@@ -14,7 +13,6 @@ export const MISSING_MESSAGES = Object.freeze({
 export const ATTRIBUTES = Object.freeze([
   { key: 'location', label: 'Location', from: ['city', 'location'], type: 'text', hint: 'City' },
   { key: 'state', label: 'State', from: ['state'], type: 'text', hint: 'For example Massachusetts' },
-  { key: 'acceptanceRate', label: 'Acceptance rate (%)', from: ['acceptanceRate', 'acceptance_rate'], type: 'text', inputMode: 'decimal', hint: '0 to 100' },
 ]);
 
 const isBlank = (value) =>
@@ -41,11 +39,6 @@ export function getMissingAttributes(college) {
 export function validateMissingValue(key, raw) {
   const text = String(raw ?? '').trim();
   if (text === '') return { value: null, error: null };
-  if (key === 'acceptanceRate') {
-    const rate = Number(text);
-    if (!Number.isFinite(rate) || rate < 0 || rate > 100) return { value: null, error: MISSING_MESSAGES.RATE };
-    return { value: rate, error: null };
-  }
   if (key === 'state') {
     const state = normalizeState(text);
     return state ? { value: state, error: null } : { value: null, error: MISSING_MESSAGES.STATE };
@@ -107,8 +100,6 @@ export function promptForMissingInfo(missing, collegeName = '') {
       input.dataset.key = attr.key;
       input.type = attr.type;
       input.placeholder = attr.hint;
-      // A text input, so "abc" reaches validation. A number input would hide it as an empty value.
-      if (attr.inputMode) input.inputMode = attr.inputMode;
       wrap.append(label, input);
       return wrap;
     })

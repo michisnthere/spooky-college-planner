@@ -1,0 +1,394 @@
+{
+  "pbtResults": {
+    "1. Write bug condition exploration test": {
+      "status": "passed",
+      "failingExample": "Fails on unfixed code as expected (8 of 10 fail). Case 1: production with db.invalid accepted 1 connection before exiting with code 1. Case 2: production with localhost:1, stderr has no \"points at localhost\" (only \"Database connection failed / Error: \" with an empty AggregateError message). Case 3: production with DATABASE_URL='' does not log \"DATABASE_URL is not set\"; pg falls back to defaults and fails with \"SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string\". Case 4: /api/ready returns 404 NOT_FOUND envelope. Case 5: POST /api/students returns 500 \"Failed to create student: connect ECONNREFUSED 127.0.0.1:1\". Case 7: startup log lacks \"Database: 127.0.0.1/x\". Case 9: testConnection.js from backend/db prints \"Database: (DATABASE_URL not set or invalid)\". Property: root .env present, config/.env absent, DATABASE_URL unset -> cwd root set, cwd backend/ unset, cwd OS temp unset (PBT_SEED=1833568063 case 3; PBT_SEED=242585123 case 6). Cases 6 (password guard) and 8 (cwd backend/ via __dirname config/.env) pass.",
+      "lastRunTimestamp": 1795298813657
+    },
+    "2. Write preservation property tests (BEFORE implementing fix)": {
+      "status": "passed",
+      "lastRunTimestamp": 1795299032663
+    },
+    "3.9 Backend majors": {
+      "status": "passed",
+      "lastRunTimestamp": 1795310565028
+    },
+    "3.10 Checklist CRUD API": {
+      "status": "passed",
+      "lastRunTimestamp": 1795310792476
+    },
+    "3.14 Tombstone shows only the college name and the submitted checkmark": {
+      "status": "passed",
+      "lastRunTimestamp": 1795311997235
+    },
+    "3.18 Verify bug condition exploration test now passes": {
+      "status": "passed",
+      "lastRunTimestamp": 1795314598470
+    },
+    "3.19 Verify preservation tests still pass": {
+      "status": "passed",
+      "lastRunTimestamp": 1795314709404
+    }
+  },
+  "executionHistory": {
+    "1. Write bug condition exploration test": [
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795298552549
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795298560007
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795298833083
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing fix)": [
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795298552690
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795298836570
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795299144141
+      }
+    ],
+    "3.1 Add the production `DATABASE_URL` check in `backend/db/startupChecks.js`": [
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795298552786
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795299148406
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795301085537
+      }
+    ],
+    "3.2 Run the URL check and connection test before `app.listen` in `startServer()`": [
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795298552873
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795301089281
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795307985988
+      }
+    ],
+    "3.3 Add `pingDatabase(2000)` and `GET /api/ready`, and point Render's health check at it": [
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795298552954
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795307989564
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795308121908
+      }
+    ],
+    "3.4 Update the render-config test and add `tests/startup-health.test.js`": [
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795298553032
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795308125124
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795308358885
+      }
+    ],
+    "3.5 Load env files by `__dirname` and log the database target": [
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795298553106
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795308362025
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795308661346
+      }
+    ],
+    "3.6 Return 503 `DATABASE_UNAVAILABLE` with a credential-free message": [
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795298553253
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795308664787
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795310100092
+      }
+    ],
+    "3.7 Back up the database, then add the migration and `npm run db:migrate`": [
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795298553340
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795310103939
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795310436465
+      }
+    ],
+    "3.9 Backend majors": [
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795298553430
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795310439652
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795310646350
+      }
+    ],
+    "3.10 Checklist CRUD API": [
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795298553508
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795310649401
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795310845119
+      }
+    ],
+    "3.11 Remove acceptance rate from the backend": [
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795298553590
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795310848725
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795311181941
+      }
+    ],
+    "3.12 Majors chips in the Add College form and read-only majors in the detail view": [
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795298553671
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795311201471
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795311562071
+      }
+    ],
+    "3.13 Checklist UI in the detail view": [
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795298553758
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795311564985
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795311875975
+      }
+    ],
+    "3.14 Tombstone shows only the college name and the submitted checkmark": [
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795298553824
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795311879026
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795312010778
+      }
+    ],
+    "3.15 Remove acceptance rate from the frontend and tests": [
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795298553986
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795312014710
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795312521296
+      }
+    ],
+    "3.16 Update DEPLOY.md and `.env.example` with the Render manual steps": [
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795298554080
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795312521958
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795314170705
+      }
+    ],
+    "3.17 Update root documentation and steering": [
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795298554161
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795314171465
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795314486905
+      }
+    ],
+    "3.18 Verify bug condition exploration test now passes": [
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795298554245
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795314487817
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795314612405
+      }
+    ],
+    "3.19 Verify preservation tests still pass": [
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795298554327
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795314488488
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795314725372
+      }
+    ],
+    "4. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795298554406
+      },
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795314728540
+      }
+    ],
+    "3. Fix for Add College database connection failure, plus majors, checklist, name-only tombstone and acceptance rate removal": [
+      {
+        "executionId": "f3be620a-6d1d-44a6-a306-9ca23eabdae0",
+        "chatSessionId": "sess_b638ac30-17fb-409d-bd37-0bf5ab20dbbd",
+        "timestamp": 1795314725641
+      }
+    ]
+  }
+}

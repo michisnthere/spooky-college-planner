@@ -50,7 +50,7 @@ before(async () => {
   ];
   for (const item of seed) {
     const college = await api('POST', '/api/colleges', {
-      studentId, name: item.name, state: item.state, location: item.location, acceptanceRate: 42.5,
+      studentId, name: item.name, state: item.state, location: item.location,
     });
     assert.equal(college.status, 201, `college create failed: ${JSON.stringify(college.body)}`);
     ids[item.key] = college.body.data.id;

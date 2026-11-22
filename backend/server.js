@@ -1,19 +1,19 @@
-const path = require('path');
+// Load <root>/.env, then backend/config/.env, by absolute path (values already set are not overridden).
+require('./config/env').loadEnv();
 
-// Load environment variables from root .env
-require('dotenv').config({ path: './.env' });
-// Fallback to backend/config/.env (existing values are not overridden)
-require('dotenv').config({ path: path.join(__dirname, 'config', '.env') });
+const path = require('path');
 
 const express = require('express');
 const morgan = require('morgan');
 const corsMiddleware = require('./middleware/cors');
 const { securityHeaders, createLimiters } = require('./middleware/security');
 const errorHandler = require('./middleware/errorHandler');
-const { testConnection } = require('./db/connection');
+const { testConnection, pingDatabase, describeTarget, checkSchema } = require('./db/connection');
+const { decideStart } = require('./db/startupChecks');
 
 // Import routes
 const collegeRoutes = require('./routes/colleges');
+const checklistRoutes = require('./routes/checklist');
 const lookupRoutes = require('./routes/lookup');
 const applicationRoutes = require('./routes/applications');
 const deadlineRoutes = require('./routes/deadlines');
@@ -48,11 +48,32 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// Rate limits. The health check is registered above, so Render's probe is never limited.
+// Readiness check (Render's health check path): 200 only when the database answers SELECT 1
+// within 2 seconds. The response never includes the error, host, user or URL.
+app.get('/api/ready', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const ok = await pingDatabase(2000);
+  const timestamp = new Date().toISOString();
+  if (ok) {
+    res.status(200).json({ success: true, status: 'ready', database: 'ok', timestamp });
+    return;
+  }
+  console.error(`Readiness check failed for ${describeTarget()}`);
+  res.status(503).json({
+    success: false,
+    status: 'Database unavailable',
+    code: 'DATABASE_UNAVAILABLE',
+    database: 'unavailable',
+    timestamp,
+  });
+});
+
+// Rate limits. The health and readiness checks are registered above, so Render's probe is never limited.
 const limiters = createLimiters();
 app.use('/api', limiters.general);
 
-// Register routes
+// Register routes. The checklist router comes before /api/colleges so its nested paths are matched first.
+app.use('/api/colleges/:collegeId/checklist', checklistRoutes);
 app.use('/api/colleges', collegeRoutes);
 app.use('/api/lookup', limiters.lookup, lookupRoutes);
 app.use('/api/applications', applicationRoutes);
@@ -84,17 +105,42 @@ app.use((req, res) => {
 // Error handler middleware (must be registered last)
 app.use(errorHandler);
 
-// Start server and test database connection
-app.listen(PORT, HOST, async () => {
-  console.log(`Server running on port ${PORT}`);
-  console.log(`Environment: ${process.env.NODE_ENV}`);
-  console.log('');
+// Writes to stderr and exits once the write is flushed, so the message reaches Render's log
+// (stderr writes to a pipe can be asynchronous).
+const exitWithError = (message) => {
+  process.stderr.write(`${message}\n`, () => process.exit(1));
+};
 
-  // Test database connection
-  const connected = await testConnection();
-  // In production a server with no database cannot do anything useful, so exit and let the host restart it.
-  if (!connected && isProduction) {
-    console.error('Exiting: the database connection failed in production.');
-    process.exit(1);
+// Checks DATABASE_URL and the database before listening. In production a failed check exits
+// without ever opening the port; outside production the server listens whatever the result (3.13).
+async function startServer() {
+  const decision = decideStart(process.env);
+  if (decision.stop) {
+    exitWithError(decision.message);
+    return;
   }
-});
+  decision.warnings.forEach((warning) => console.warn(warning));
+
+  const connected = await testConnection();
+  if (!connected && isProduction) {
+    exitWithError('Exiting: the database connection failed in production.');
+    return;
+  }
+
+  // Schema check only warns: the server keeps running, and production exit stays tied to the
+  // URL check and the connection test.
+  if (connected) {
+    const problems = await checkSchema();
+    if (problems.length) {
+      console.warn('Database schema is out of date. Run npm run db:migrate.');
+      console.warn(`  ${problems.join('; ')}`);
+    }
+  }
+
+  app.listen(PORT, HOST, () => {
+    console.log(`Server running on port ${PORT}`);
+    console.log(`Environment: ${process.env.NODE_ENV}`);
+  });
+}
+
+startServer();

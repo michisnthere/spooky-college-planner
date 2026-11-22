@@ -235,7 +235,7 @@ test('an invalid timeout is rejected when the client is created', async () => {
 
 test('lookupCollege sends the name, encoded, and returns the match array', async () => {
   const { lookupCollege } = await client();
-  const matches = [{ id: 'h1', name: 'Harvard University', state: 'MA', city: 'Cambridge', acceptanceRate: '3.59' }];
+  const matches = [{ id: 'h1', name: 'Harvard University', state: 'MA', city: 'Cambridge', scorecardId: 166027 }];
   const server = await startServer(() => ({ body: ENVELOPE_OK(matches) }));
   const saved = globalThis.SPOOKY_API_BASE_URL;
   try {

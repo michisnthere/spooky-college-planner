@@ -22,9 +22,9 @@ const submitDialog = () =>
   $('missing-info-form').dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
 const typeIn = (key, value) => { document.querySelector(`#missing-info-fields [data-key="${key}"]`).value = value; };
 
-const FULL = { id: 1, name: 'Full U', city: 'Boston', state: 'Massachusetts', acceptanceRate: '12.50', scorecardId: 1 };
-const NO_RATE = { id: 2, name: 'No Rate U', city: 'Boston', state: 'Massachusetts', acceptanceRate: null, scorecardId: 2 };
-const NOTHING = { id: 3, name: 'Bare U', city: null, state: null, acceptanceRate: null, scorecardId: 3 };
+const FULL = { id: 1, name: 'Full U', city: 'Boston', state: 'Massachusetts', scorecardId: 1 };
+const NO_STATE = { id: 2, name: 'No State U', city: 'Boston', state: null, scorecardId: 2 };
+const NOTHING = { id: 3, name: 'Bare U', city: null, state: null, scorecardId: 3 };
 
 async function setup() {
   const form = await load('form.js');
@@ -35,11 +35,11 @@ async function setup() {
 
 test('getMissingAttributes lists every missing attribute, treating null, blank, NaN and "NaN" as missing', async () => {
   const { getMissingAttributes } = await load('missing-info.js');
-  assert.deepEqual(getMissingAttributes(NOTHING).map((a) => a.key), ['location', 'state', 'acceptanceRate']);
-  assert.deepEqual(getMissingAttributes({ ...FULL, acceptanceRate: 'NaN' }).map((a) => a.key), ['acceptanceRate']);
-  assert.deepEqual(getMissingAttributes({ ...FULL, acceptanceRate: NaN, city: '  ' }).map((a) => a.key), ['location', 'acceptanceRate']);
-  assert.deepEqual(getMissingAttributes({ ...FULL, acceptanceRate: 0 }), [], 'a rate of 0 is a real value');
-  assert.deepEqual(getMissingAttributes(null).map((a) => a.key), ['location', 'state', 'acceptanceRate']);
+  assert.deepEqual(getMissingAttributes(NOTHING).map((a) => a.key), ['location', 'state']);
+  assert.deepEqual(getMissingAttributes({ ...FULL, state: 'NaN' }).map((a) => a.key), ['state']);
+  assert.deepEqual(getMissingAttributes({ ...FULL, state: NaN, city: '  ' }).map((a) => a.key), ['location', 'state']);
+  assert.deepEqual(getMissingAttributes({ ...FULL, city: null, location: 'Boston' }), [], 'location counts when city is empty');
+  assert.deepEqual(getMissingAttributes(null).map((a) => a.key), ['location', 'state']);
 });
 test('no dialog appears when nothing is missing', async () => {
   const form = await setup();
@@ -47,49 +47,47 @@ test('no dialog appears when nothing is missing', async () => {
   assert.equal(result, null);
   assert.equal(dialogOpen(), false);
 });
-test('a college missing only the rate opens a dialog with one input, and Continue copies the value into the form', async () => {
+test('a college missing only the state opens a dialog with one input, and Continue copies the value into the form', async () => {
   const form = await setup();
-  form.autoFillForm(NO_RATE);
-  const pending = form.completeMissingInfo(NO_RATE);
+  form.autoFillForm(NO_STATE);
+  const pending = form.completeMissingInfo(NO_STATE);
   assert.equal(dialogOpen(), true);
-  assert.deepEqual(inputs().map((i) => i.dataset.key), ['acceptanceRate']);
-  assert.match($('missing-info-summary').textContent, /acceptance rate/);
-  typeIn('acceptanceRate', '42.5');
+  assert.deepEqual(inputs().map((i) => i.dataset.key), ['state']);
+  assert.match($('missing-info-summary').textContent, /state/);
+  typeIn('state', 'ma');
   submitDialog();
-  assert.deepEqual(await pending, { acceptanceRate: 42.5 });
-  assert.equal($('college-acceptance-rate').value, '42.5');
+  assert.deepEqual(await pending, { state: 'Massachusetts' });
+  assert.equal($('college-state').value, 'Massachusetts');
   assert.equal($('college-location').value, 'Boston', 'values from the lookup stay');
   assert.equal(dialogOpen(), false);
 });
-test('a college missing everything lists all attributes and an input for each', async () => {
+test('a college missing everything lists location and state and an input for each', async () => {
   const form = await setup();
   const pending = form.completeMissingInfo(NOTHING);
-  assert.deepEqual(inputs().map((i) => i.dataset.key), ['location', 'state', 'acceptanceRate']);
+  assert.deepEqual(inputs().map((i) => i.dataset.key), ['location', 'state']);
   const summary = $('missing-info-summary').textContent;
-  for (const word of ['location', 'state', 'acceptance rate']) assert.match(summary, new RegExp(word));
+  assert.match(summary, /location and state/);
   typeIn('location', 'Springfield');
   typeIn('state', 'ma');
-  typeIn('acceptanceRate', '7');
   submitDialog();
   await pending;
   assert.equal($('college-location').value, 'Springfield');
   assert.equal($('college-state').value, 'Massachusetts', 'a code is converted to the full name');
-  assert.equal($('college-acceptance-rate').value, '7');
 });
-test('an acceptance rate outside 0-100 or not a number keeps the dialog open with a message', async () => {
+test('an invalid state keeps the dialog open with a message until a valid one is entered', async () => {
   const form = await setup();
-  const pending = form.completeMissingInfo(NO_RATE);
-  for (const bad of ['150', '-1', 'abc', '100.1']) {
-    typeIn('acceptanceRate', bad);
+  const pending = form.completeMissingInfo(NO_STATE);
+  for (const bad of ['Narnia', 'ZZ', '12']) {
+    typeIn('state', bad);
     submitDialog();
     assert.equal(dialogOpen(), true, `${bad} keeps the dialog open`);
-    assert.match($('missing-info-message').textContent, /0 to 100/);
+    assert.match($('missing-info-message').textContent, /state or territory/);
     assert.equal(inputs()[0].getAttribute('aria-invalid'), 'true');
   }
-  typeIn('acceptanceRate', '0');
+  typeIn('state', 'tx');
   submitDialog();
-  assert.deepEqual(await pending, { acceptanceRate: 0 }, '0 and 100 are valid edges');
-  assert.equal($('college-acceptance-rate').value, '0');
+  assert.deepEqual(await pending, { state: 'Texas' });
+  assert.equal($('college-state').value, 'Texas');
 });
 test('an invalid state is rejected, a valid name or code is accepted', async () => {
   const { validateMissingValue } = await load('missing-info.js');
@@ -102,15 +100,15 @@ test('an invalid state is rejected, a valid name or code is accepted', async () 
 });
 test('Skip closes the dialog and leaves the form as it was, so manual entry still works', async () => {
   const form = await setup();
-  form.autoFillForm(NO_RATE);
-  const pending = form.completeMissingInfo(NO_RATE);
-  typeIn('acceptanceRate', '33');
+  form.autoFillForm(NO_STATE);
+  const pending = form.completeMissingInfo(NO_STATE);
+  typeIn('state', 'Ohio');
   press('missing-info-skip');
   assert.equal(await pending, null);
   assert.equal(dialogOpen(), false);
-  assert.equal($('college-acceptance-rate').value, '', 'the typed value was not copied');
-  $('college-acceptance-rate').value = '55';
-  assert.equal(form.getFormData().acceptanceRate, 55, 'manual entry still reads normally');
+  assert.equal($('college-state').value, '', 'the typed value was not copied');
+  $('college-state').value = 'oh';
+  assert.equal(form.getFormData().state, 'Ohio', 'manual entry still reads normally');
 });
 test('Escape (cancel) counts as Skip, and blank inputs on Continue copy nothing', async () => {
   const form = await setup();
@@ -138,12 +136,10 @@ test('choosing a suggestion with missing data opens the dialog, and a complete o
   assert.equal(dialogOpen(), false);
   assert.equal($('college-state').value, 'Massachusetts');
 });
-test('lookup formatCollege returns null, never "NaN", for missing rate, city and state', () => {
+test('lookup formatCollege returns null, never "NaN", for missing city and state', () => {
   const { formatCollege } = require('../backend/controllers/lookupController');
   const none = formatCollege({ id: 9, 'school.name': 'Bare U' });
-  assert.deepEqual([none.acceptanceRate, none.city, none.state], [null, null, null]);
-  assert.equal(formatCollege({ id: 9, 'latest.admissions.admission_rate': null }).acceptanceRate, null);
-  assert.equal(formatCollege({ id: 9, 'latest.admissions.admission_rate': 0.0359 }).acceptanceRate, '3.59');
-  assert.equal(formatCollege({ id: 9, 'latest.admissions.admission_rate': 0 }).acceptanceRate, '0.00');
-  assert.equal(formatCollege({ id: 9, 'latest.admissions.admission_rate': 'oops' }).acceptanceRate, null);
+  assert.deepEqual([none.city, none.state], [null, null]);
+  assert.deepEqual(Object.keys(none).sort(), ['city', 'id', 'name', 'scorecardId', 'state']);
+  assert.equal(formatCollege({ id: 9, 'school.city': '  ' }).city, null);
 });

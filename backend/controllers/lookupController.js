@@ -11,8 +11,6 @@ const API_KEY = process.env.COLLEGE_SCORECARD_API_KEY;
 // "NaN" or "undefined", so the frontend can tell which attributes it still needs from the user.
 // The state is stored as a full name ("Massachusetts"); an unrecognised code is kept as sent.
 const formatCollege = (college) => {
-  const admissionRate = college['latest.admissions.admission_rate'];
-  const rate = admissionRate != null ? Number(admissionRate) : NaN;
   const rawState = college['school.state'];
   const city = college['school.city'];
   return {
@@ -20,7 +18,6 @@ const formatCollege = (college) => {
     name: college['school.name'],
     state: rawState != null && String(rawState).trim() !== '' ? (normalizeState(rawState) ?? String(rawState).trim()) : null,
     city: city != null && String(city).trim() !== '' ? city : null,
-    acceptanceRate: Number.isFinite(rate) ? (rate * 100).toFixed(2) : null,
     scorecardId: college.id,
   };
 };
@@ -41,7 +38,7 @@ const searchCollege = async (collegeName) => {
       params: {
         'api_key': API_KEY,
         'school.name': collegeName,
-        'fields': 'id,school.name,school.state,school.city,latest.admissions.admission_rate',
+        'fields': 'id,school.name,school.state,school.city',
         'per_page': 10,
       },
       timeout: 5000,

@@ -156,7 +156,7 @@ export const getColleges = (studentId) => apiClient.get(`/api/colleges?studentId
 
 /**
  * Saves a new college.
- * @param {object} college Fields the backend expects: studentId, name, state, location, acceptanceRate, scorecardId.
+ * @param {object} college Fields the backend expects: studentId, name, state, location, scorecardId, majors.
  */
 export const addCollege = (college) => apiClient.post('/api/colleges', college);
 
@@ -173,10 +173,49 @@ export const updateCollege = (collegeId, updates) => apiClient.patch(`/api/colle
  */
 export const deleteCollege = (collegeId) => apiClient.delete(`/api/colleges/${enc(collegeId)}`);
 
+const checklistPath = (collegeId) => `/api/colleges/${enc(collegeId)}/checklist`;
+
+/**
+ * Loads a college's supplemental checklist, oldest item first.
+ * @param {string} collegeId
+ * @returns {Promise<object[]>} Items with id, college_id, text, done, created_at, updated_at.
+ */
+export async function getChecklist(collegeId) {
+  const items = await apiClient.get(checklistPath(collegeId));
+  return Array.isArray(items) ? items : [];
+}
+
+/**
+ * Adds a checklist item. The server trims the text and rejects blank text (CHECKLIST_TEXT_REQUIRED).
+ * @param {string} collegeId
+ * @param {string} text
+ * @returns {Promise<object>} The saved item.
+ */
+export const addChecklistItem = (collegeId, text) => apiClient.post(checklistPath(collegeId), { text });
+
+/**
+ * Checks or unchecks a checklist item.
+ * @param {string} collegeId
+ * @param {string} itemId
+ * @param {boolean} done
+ * @returns {Promise<object>} The updated item.
+ */
+export const updateChecklistItem = (collegeId, itemId, done) =>
+  apiClient.patch(`${checklistPath(collegeId)}/${enc(itemId)}`, { done });
+
+/**
+ * Removes a checklist item.
+ * @param {string} collegeId
+ * @param {string} itemId
+ * @returns {Promise<object>} The deleted item.
+ */
+export const deleteChecklistItem = (collegeId, itemId) =>
+  apiClient.delete(`${checklistPath(collegeId)}/${enc(itemId)}`);
+
 /**
  * Searches the College Scorecard through the backend.
  * @param {string} name
- * @returns {Promise<object[]>} Matches with id, name, city, state, acceptanceRate, scorecardId. Empty when nothing matches.
+ * @returns {Promise<object[]>} Matches with id, name, city, state, scorecardId. Empty when nothing matches.
  */
 export async function lookupCollege(name) {
   const results = await apiClient.get(`/api/lookup/college?name=${enc(name)}`);

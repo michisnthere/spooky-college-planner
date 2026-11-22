@@ -12,17 +12,18 @@ As a student managing multiple applications, I want to see my schools represente
 
 ### 3.1 Graveyard Layout & Tombstones
 The system shall render a horizontally scrollable graveyard interface displaying a tombstone card for each saved college. When a college is added, its tombstone shall rise up out of the grass with a reveal animation. The graveyard also shall display two special tombstones: an "Add College" tombstone, which opens a dialog containing the add-college form, and a "Deadline Tracker" tombstone, which opens the separate deadline page.
-When a user clicks on a specific tombstone card, the system shall display a zoomed-in detail view showing relevant information such as location, state, and acceptance rate. Tombstone cards shall not carry a delete button. The detail view shall have a red Delete button below the application status box. After the user confirms, the system shall delete the college, close the detail view and remove the tombstone. If the delete fails, the detail view shall stay open and show the error.
+When a user clicks on a specific tombstone card, the system shall display a zoomed-in detail view showing the college's location, state, majors, deadline, and supplemental checklist (section 3.7). A tombstone card shall show only the college name, plus the existing submitted checkmark once the application is submitted. Tombstone cards shall not carry a delete button. The detail view shall have a red Delete button below the application status box. After the user confirms, the system shall delete the college, close the detail view and remove the tombstone. If the delete fails, the detail view shall stay open and show the error.
 
 ### 3.2 Plants vs. Zombies Deadline Tracker
-The system shall display, on the separate deadline page, a horizontal deadline track where a zombie icon advances progressively toward a target line as the application deadline draws closer. The deadline page shall be styled to resemble the lawn screen of the Plants vs. Zombies game, with horizontal lanes of grass and a zombie that walks along the lane toward the target. The deadline page shall show one lane per tracked college. Each lane has its own zombie, drawn in detail, that walks from the left toward a sunflower at the right end of the lane. The college name is written on a pixel-art wooden sign standing in the grass at the bottom-left end of the lane. The text size follows the length of the name: short names are shown large on one line, and longer names are smaller and wrap onto up to four lines, so the name always fits on the sign. The sunflower shows no text. The days remaining appear on the space between the zombie and the sunflower. When the user clicks "Mark as completed" on a lane, the system shall play a zombie death animation, replace the zombie's position with a tombstone showing the completion date, and record the application as submitted. When days remaining reaches 0, the system shall replace the sunflower with a tombstone that reads "deadline has passed."
+The system shall display, on the separate deadline page, a horizontal deadline track where a zombie icon advances progressively toward a target line as the application deadline draws closer. The deadline page shall be styled to resemble the lawn screen of the Plants vs. Zombies game, with horizontal lanes of grass and a zombie that walks along the lane toward the target. The deadline page shall show one lane per tracked college. Each lane has its own zombie, drawn in detail, that walks from the left toward a sunflower at the right end of the lane. The college name is written on a pixel-art wooden sign standing in the grass at the bottom-left end of the lane. The text size follows the length of the name: short names are shown large on one line, and longer names are smaller and wrap onto up to four lines, so the name always fits on the sign. The sunflower shows no text. The zombie shall never overlap the sunflower, including when the deadline is one day away. The days remaining appear on the space between the zombie and the sunflower. When the user clicks "Mark as completed" on a lane, the system shall play a zombie death animation, replace the zombie's position with a tombstone showing the completion date, and record the application as submitted. When days remaining reaches 0, the system shall replace the sunflower with a tombstone that reads "deadline has passed."
 When a user inputs or updates a college deadline, the system shall calculate the remaining days and automatically position the zombie icon along the timeline track.
 When a user marks an application status as "Submitted", the system shall trigger a completion animation (e.g., removing or defeating the zombie icon). The defeat animation shall make the zombie fall backward and shed a short burst of dirt particles.
 
 ### 3.3 Feature Area: Auto-Fill College Lookup
 When a user types and selects a college name in the input form, the system shall query the external U.S. College Scorecard API to fetch institutional data.
-The system shall automatically populate form fields with the retrieved data, including school location, state, and acceptance rate, reducing manual data entry.
-If a college name is not found in the database or the API request fails, the system shall notify the user and allow them to manually enter the college statistics.
+The system shall automatically populate form fields with the retrieved data, namely the school's location (city) and state, reducing manual data entry.
+If a college name is not found in the database or the API request fails, the system shall notify the user and allow them to manually enter the location and state.
+The system shall not ask for, autofill, store, return, or display an acceptance rate anywhere in the application. An API request that sends `acceptanceRate` or `acceptance_rate` is accepted as if the field were absent.
 
 ### 3.4 Night Graveyard Theme & Tombstone Variety
 
@@ -152,6 +153,32 @@ The deadline tracker keeps the Plants vs. Zombies lawn theme from section 3.2, d
 
 The visual redesign shall not change existing application functionality, data, API contracts, or business logic.
 The look of the pixel-art redesign is accepted when the owner has reviewed screenshots of the homepage, a detail view, the add-college dialog and the deadline page.
+
+### 3.7 Majors, Supplemental Checklist & Name-Only Tombstones
+
+#### 3.7.1 Majors
+
+The Add College form shall include an "Intended majors" input after the State field. The student types one major and presses Enter or the Add button, and the major appears as a removable chip. Pressing Enter in the majors input shall never submit the form. Chips shall look like the existing parchment buttons (parchment colors, pixel font, button borders).
+
+A college may have zero or more majors. The system shall trim each major, ignore empty entries, and ignore duplicates that differ only in letter case, keeping the first spelling and the order entered. A college shall have at most 20 majors, and each major shall be at most 100 characters. A major beyond either limit shall be rejected with a clear message ("You can add up to 20 majors." or "Each major must be 100 characters or fewer.") and its text shall stay in the input. Text still typed in the input when the form is submitted is added as a major.
+
+The majors shall be saved with the college. The detail view shall show them read-only, joined with commas, or "None added" when there are none. Colleges saved before majors existed show "None added". If saving fails, the chips and the other form fields shall keep their values.
+
+#### 3.7.2 Supplemental Checklist
+
+The detail view shall show a "Supplemental checklist" section directly below the application status buttons. The user can add a free-text item, check or uncheck it to mark it done, and remove it. The checklist shall be managed only in the detail view and shall not appear in the Add College form.
+
+An item with empty or whitespace-only text shall be rejected with "Enter text for the checklist item." and not saved. An item shall be at most 200 characters, and a college shall have at most 50 items.
+
+Each change shall be saved for that college only, and the saved state shall show after a page reload. A checkbox shall be disabled while its change is saved and shall return to its previous state if the save fails. A removed item shall disappear only after the server confirms. Deleting a college shall also delete its majors and checklist items.
+
+#### 3.7.3 Tombstones
+
+A college tombstone shall show only the college name (or "Unnamed college" when the name is blank) and, once the application is submitted, the existing submitted checkmark. It shall show no majors, checklist progress, or other message.
+
+#### 3.7.4 Database Availability
+
+When the database cannot be reached, the system shall tell the user "The database is unavailable right now" without exposing credentials, and shall keep the entered form data. In production the server shall refuse to start when `DATABASE_URL` is missing or points at `localhost`, `127.0.0.1` or `::1`, or when the database connection test fails, and shall log the reason without the password.
 
 
 

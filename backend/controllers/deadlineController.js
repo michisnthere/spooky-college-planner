@@ -2,6 +2,7 @@
 // Deadline tracking and zombie progress controller
 
 const { query } = require('../db/connection');
+const { wrapError } = require('../db/errors');
 const { parseLocalDate, startOfDay, toLocalDay } = require('../utils/dates');
 
 // Calculate days remaining from deadline date to today
@@ -61,10 +62,12 @@ const getDeadlineInfo = async (collegeId) => {
       status: app.status,
     };
   } catch (error) {
-    const wrapped = new Error(`Failed to fetch deadline info: ${error.message}`);
+    const wrapped = wrapError(error, 'Failed to fetch deadline info: ');
     // Only "no application" and "id is not a UUID" are a missing resource. Any other failure
     // (connection lost, query error) is a server error, so the frontend does not treat it as "no application".
-    wrapped.notFound = error.message === 'Application not found for this college' || error.code === '22P02';
+    if (wrapped !== error) {
+      wrapped.notFound = error.message === 'Application not found for this college' || error.code === '22P02';
+    }
     throw wrapped;
   }
 };
@@ -110,7 +113,7 @@ const updateDeadline = async (collegeId, newDeadlineDate) => {
       zombieProgress: zombieProgress,
     };
   } catch (error) {
-    throw new Error(`Failed to update deadline: ${error.message}`);
+    throw wrapError(error, 'Failed to update deadline: ');
   }
 };
 

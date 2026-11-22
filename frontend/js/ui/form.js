@@ -6,6 +6,7 @@
 import { parseDeadline } from './modal.js';
 import { normalizeState } from './states.js';
 import { getMissingAttributes, promptForMissingInfo } from './missing-info.js';
+import { initMajorsInput, getMajors, clearMajors, commitPendingMajor } from './majors.js';
 
 export const MIN_QUERY_LENGTH = 2;
 
@@ -18,7 +19,6 @@ export const MESSAGES = Object.freeze({
   SAVE_NOT_CONNECTED: 'Saving is not connected yet.',
   ADDED: 'College added to your graveyard.',
   NAME_REQUIRED: 'Enter a college name.',
-  RATE_RANGE: 'Acceptance rate must be a number from 0 to 100.',
   DATE_INVALID: 'Enter a valid deadline date.',
   STATE_INVALID: 'Enter a US state or territory, such as Massachusetts or MA.',
   DATE_PAST: 'The deadline must be today or later.',
@@ -35,7 +35,6 @@ const IDS = Object.freeze({
   lookupMessage: 'college-lookup-message',
   location: 'college-location',
   state: 'college-state',
-  acceptanceRate: 'college-acceptance-rate',
   deadline: 'college-deadline',
   message: 'add-college-message',
   submit: 'add-college-submit',
@@ -147,7 +146,7 @@ function renderSuggestions(colleges) {
 /**
  * Fills the form from a lookup result. Fields with no value in the result keep what
  * the user typed. The college is remembered so getFormData() can send its scorecard ID.
- * @param {object} college Lookup result with name, city, state, and acceptanceRate.
+ * @param {object} college Lookup result with name, city, and state.
  */
 export function autoFillForm(college) {
   if (!college || typeof college !== 'object') {
@@ -158,7 +157,6 @@ export function autoFillForm(college) {
   setIfPresent(el.search, college.name);
   setIfPresent(el.location, college.city ?? college.location);
   setIfPresent(el.state, normalizeState(college.state) ?? college.state);
-  setIfPresent(el.acceptanceRate, college.acceptanceRate ?? college.acceptance_rate);
 }
 
 /** Applies a suggestion the user picked: fills the form and closes the list. */
@@ -170,7 +168,7 @@ async function selectCollege(college) {
 }
 
 /**
- * Asks the user for the attributes a looked-up college lacks (location, state, acceptance rate).
+ * Asks the user for the attributes a looked-up college lacks (location and state).
  * Opens one dialog listing all of them. Nothing opens when nothing is missing. Values the user
  * saves are copied into the form. Skipping leaves those inputs as they were, so manual entry still works.
  * @param {object} college A lookup result.
@@ -185,7 +183,6 @@ export async function completeMissingInfo(college) {
   // The user just typed these on purpose, so they replace whatever the form held.
   if (values.location !== undefined) el.location.value = String(values.location);
   if (values.state !== undefined) el.state.value = String(values.state);
-  if (values.acceptanceRate !== undefined) el.acceptanceRate.value = String(values.acceptanceRate);
   return values;
 }
 
@@ -261,13 +258,12 @@ export function setupSearchInput() {
 
 /**
  * Reads the form fields. Blank optional fields become null. Values are trimmed.
- * Acceptance rate becomes a number, or NaN if the text is not numeric (validation rejects that).
  * @returns {{name: string, location: string|null, state: string|null,
- *   acceptanceRate: number|null, deadlineDate: string|null, scorecardId: (string|number|null)}}
+ *   deadlineDate: string|null, scorecardId: (string|number|null),
+ *   majors: string[]}}
  */
 export function getFormData() {
   const el = getElements();
-  const rate = el.acceptanceRate.value.trim();
   return {
     name: el.search.value.trim(),
     location: emptyToNull(el.location.value),
@@ -276,9 +272,10 @@ export function getFormData() {
       // A code or a differently cased name becomes the full name. Anything else stays as typed, so validation can reject it.
       return typed === null ? null : (normalizeState(typed) ?? typed);
     })(),
-    acceptanceRate: rate === '' ? null : Number(rate),
     deadlineDate: emptyToNull(el.deadline.value),
     scorecardId: selectedCollege?.scorecardId ?? selectedCollege?.id ?? null,
+    // Text still typed in the majors input counts, so it is not lost on submit.
+    majors: getMajors({ includePending: true }),
   };
 }
 
@@ -293,10 +290,6 @@ export function validateFormData(data, today = new Date()) {
   if (!data.name) return MESSAGES.NAME_REQUIRED;
 
   if (data.state !== null && data.state !== undefined && !normalizeState(data.state)) return MESSAGES.STATE_INVALID;
-  if (data.acceptanceRate !== null) {
-    const rate = data.acceptanceRate;
-    if (!Number.isFinite(rate) || rate < 0 || rate > 100) return MESSAGES.RATE_RANGE;
-  }
 
   if (data.deadlineDate !== null) {
     const due = parseDeadline(data.deadlineDate);
@@ -318,6 +311,8 @@ export function resetForm() {
   searchSeq += 1;
   selectedCollege = null;
   el.form.reset();
+  // handleSubmit calls resetForm only after a successful save, so a failed save keeps the chips.
+  clearMajors();
   clearSuggestions();
   setLoading(false);
   setLookupMessage('');
@@ -354,6 +349,13 @@ async function handleSubmit(event) {
     setFormMessage(problem);
     return;
   }
+  // Turns typed-but-not-added text into a chip. A broken majors limit shows the majors message
+  // and keeps the text, and nothing is sent.
+  if (!commitPendingMajor()) {
+    setFormMessage('');
+    return;
+  }
+  data.majors = getMajors();
 
   setSubmitting(true);
   setFormMessage('');
@@ -379,7 +381,7 @@ function openDialog() {
  * Safe to call again. Each call replaces the lookup and save functions.
  * @param {object} [callbacks]
  * @param {(query: string) => Promise<object[]>} [callbacks.lookup] Returns colleges that match a
- *   name. Each item has name, city, state, acceptanceRate, and id. Defaults to no matches.
+ *   name. Each item has name, city, state, and id. Defaults to no matches.
  * @param {(data: ReturnType<typeof getFormData>) => Promise<string|null|void>} [callbacks.onSubmit]
  *   Saves a college. The form resets only if this resolves. A string it resolves with is shown
  *   as the success message instead of the default. Defaults to a rejection.
@@ -390,6 +392,7 @@ export function initForm({ lookup, onSubmit } = {}) {
 
   const el = getElements();
   setupSearchInput();
+  initMajorsInput();
   if (!domBound) {
     domBound = true;
     el.openButton.addEventListener('click', openDialog);

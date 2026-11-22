@@ -26,11 +26,12 @@ The system is built using a client-server architecture with separation of concer
 
 ### 2.2 Data Flow
 
-1. **College Lookup**: User enters college name → Frontend queries backend → Backend queries College Scorecard API → Returns college data → Frontend auto-fills form
-2. **Add College**: User submits form → Backend validates and stores → Frontend updates graveyard display
-3. **Update Deadline**: User enters/edits deadline → Backend calculates remaining days → Frontend animates zombie position
-4. **Mark Submitted**: User clicks submit button → Backend updates status → Frontend triggers completion animation
-5. **Delete College**: User opens the detail view and clicks Delete college → Frontend asks for confirmation → `DELETE /api/colleges/:id` → On success the detail view closes, the tombstone and the deadline lane are removed. On failure the detail view stays open and shows the error.
+1. **College Lookup**: User enters college name → Frontend queries backend → Backend queries College Scorecard API → Returns name, city and state → Frontend auto-fills form
+2. **Add College**: User submits form (name, state, location, majors, deadline) → Backend validates, normalizes majors and stores → Frontend updates graveyard display
+3. **Checklist**: User opens the detail view → Frontend loads `GET /api/colleges/:collegeId/checklist` → Add, toggle and remove call the checklist endpoints, and the list updates after the server confirms
+4. **Update Deadline**: User enters/edits deadline → Backend calculates remaining days → Frontend animates zombie position
+5. **Mark Submitted**: User clicks submit button → Backend updates status → Frontend triggers completion animation
+6. **Delete College**: User opens the detail view and clicks Delete college → Frontend asks for confirmation → `DELETE /api/colleges/:id` → On success the detail view closes, the tombstone and the deadline lane are removed, and the college's checklist items are deleted with it. On failure the detail view stays open and shows the error.
 
 ## 3. Frontend Architecture
 
@@ -42,18 +43,20 @@ The system is built using a client-server architecture with separation of concer
 - "Add College" tombstone that opens the add-college dialog
 - "Deadline Tracker" tombstone that opens deadlines.html
 
-**Tombstone Card Component**
-- College name (RIP text)
-- College icon or grave marker
+**Tombstone Card Component** (`tombstone.js`)
+- Shows only the college name as text (trimmed, or "Unnamed college" when blank), set with `textContent`
+- The existing submitted checkmark once the application is submitted, plus the decorative fog
+- Nothing else: no majors, checklist progress or other message. A comment in `tombstone.js` states this rule
 - Click to expand detail view
 - No delete button on the card (delete lives in the detail view)
 
-**Detail View Modal**
+**Detail View Modal** (`modal.js`)
 - College location
 - State
-- Acceptance rate
+- Majors (`#detail-majors`), read-only, joined with ", ", or "None added" when empty
 - Deadline countdown
 - Application status buttons
+- Supplemental checklist, directly below the status buttons: `#detail-checklist-items`, the form `#detail-checklist-form` with `#detail-checklist-input` and an Add button, and `#detail-checklist-message` (`role="status"`). Handlers passed to `initDetailModal`: `onChecklistLoad`, `onChecklistAdd`, `onChecklistToggle`, `onChecklistRemove`. On open it shows "Loading checklist..." and renders the items only if the same college is still shown. Empty text shows "Enter text for the checklist item." and sends no request. A successful add appends the item and clears the input; a failed add keeps the text and shows the error. A checkbox is disabled while it saves and is restored on failure. A row is removed only after the server confirms. Item text uses `textContent`, and each checkbox has a label
 - Red "Delete college" button below the status box. It asks for confirmation, then deletes. On success the modal closes and the tombstone is removed. On failure the modal stays open and shows the error in its message line. The button is disabled while the request runs.
 
 **Deadline Tracker Component**
@@ -67,14 +70,24 @@ The system is built using a client-server architecture with separation of concer
 - Days remaining at 0: the sunflower is replaced with a tombstone that reads "deadline has passed"
 
 **Missing-Info Dialog**
-- Opens after a lookup when location, state or acceptance rate is missing
+- Opens after a lookup when location or state is missing
 - One input per missing detail, with validation. The user can fill them in or skip.
 
-**Auto-Fill Form**
+**Auto-Fill Form** (`form.js`)
 - Search input with autocomplete
-- Location, state, acceptance rate fields (auto-populated)
+- Location and state fields (auto-populated)
+- Majors chips (see below), after State
 - Deadline date picker
 - Submit button
+- `getFormData()` returns name, location, state, majors and deadline. A failed save keeps every field and the chips; `resetForm()` clears the chips only after a successful save
+
+**Majors Chips** (`majors.js`)
+- Label "Intended majors", input `#college-majors-input` (no `maxlength`, so the length message can show), button `#college-majors-add` ("Add"), list `#college-majors-list` (`role="list"`), message `#college-majors-message` (`role="status"`), hint "Press Enter or Add after each major. Up to 20."
+- Enter calls `preventDefault()` and adds a chip, so it never submits the form. The Add button does the same
+- Same rules as the backend `normalizeMajors`: trim, ignore empty entries, ignore case-insensitive duplicates (`toLocaleLowerCase('en-US')`) keeping the first spelling, at most 20 majors and 100 characters each. Over a limit shows "You can add up to 20 majors." or "Each major must be 100 characters or fewer." and keeps the text in the input
+- Each chip shows the major with `textContent` and has a remove button labelled "Remove <major>". Removing a chip clears the limit message
+- Chips use the existing parchment-button style (parchment colors, pixel font, button borders)
+- Exports `normalizeMajor`, `addMajor`, `initMajorsInput`, `getMajors`, `clearMajors`
 
 ### 3.2 Styling Approach
 
@@ -144,7 +157,7 @@ This implements requirements section 3.6, and replaces the blurred and soft deta
 - **Tombstones**: the stone sprite is the `::before` of `.tombstone`, drawn as a nine-slice `border-image` (76 px corners, 64 px base), so the outline and corners keep their size while the stone grows with the name. `::after` lays the wear sprite over it. Each shape modifier has its own sprite. The Add College (orange), Deadline Tracker (purple) and submitted (green) stones swap only the edge colour. A hard `drop-shadow` with no blur grounds the stone.
 - **Mist**: dithered pixels at two opacities (a 4 x 4 Bayer pattern), thickest at the bottom. The card mist and the shared strip are tiles that slide sideways in 4 px steps.
 - **Interface**: dialogs are dark indigo dialogue boxes with a pale 4 px border, a royal-blue inner frame and an 8 px hard drop shadow. Buttons use Silkscreen and have five distinct states: default (raised, with a hard shadow), hover (electric blue), focus (a yellow 4 px frame), active (pressed down 4 px) and disabled (flat and dim). The pressed status button is pixel yellow. Fields are dark with a lavender-blue border and a yellow focus frame. The ink colours live in `:root`, so the form, the list and the details share one scheme.
-- **Lawn**: lanes use a checkered lawn tile. The zombie is now a single element whose background is the zombie sprite (`buildZombie` no longer creates body-part spans). The sunflower is a sprite with no text. The college name is on a wooden sign (`lane-sign.svg`, a nine-slice board, and `lane-sign-post.svg`) at the bottom-left of the lane. The sign is 8.5rem wide, and the walking path starts 9.5rem from the left, so the zombie never covers it. `laneSignLayout(name)` in deadline-tracker.js picks the font size and line count from the length of the name: it tries one, two, then three balanced lines, takes the first that allows at least 0.75rem, and otherwise the largest size possible, never below 0.6rem and never above 1.1rem, rounded down to 0.05rem. The estimate uses 0.62em per character against 6rem of text width, a little generous, so the text never spills out. The sign shows at most four lines, with an ellipsis for anything longer, and its title holds the full name. The days label sits on a dark chip so it stays readable on the bright lawn.
+- **Lawn**: lanes use a checkered lawn tile. The zombie is now a single element whose background is the zombie sprite (`buildZombie` no longer creates body-part spans). The sunflower is an 18 x 18 sprite (4.5rem) with no text, aligned to the right edge of the lane end. At the finish the zombie ends 4rem past the walking path, which stops 9.5rem from the edge, so the 4.5rem sunflower and the 0.5rem edge gap leave room between them and the zombie never overlaps the sunflower. A test checks this arithmetic from the CSS, including the walk bob. The college name is on a wooden sign (`lane-sign.svg`, a nine-slice board, and `lane-sign-post.svg`) at the bottom-left of the lane. The sign is 8.5rem wide, and the walking path starts 9.5rem from the left, so the zombie never covers it. `laneSignLayout(name)` in deadline-tracker.js picks the font size and line count from the length of the name: it tries one, two, then three balanced lines, takes the first that allows at least 0.75rem, and otherwise the largest size possible, never below 0.6rem and never above 1.1rem, rounded down to 0.05rem. The estimate uses 0.62em per character against 6rem of text width, a little generous, so the text never spills out. The sign shows at most four lines, with an ellipsis for anything longer, and its title holds the full name. The days label sits on a dark chip so it stays readable on the bright lawn.
 
 **Motion**
 - Every animation and transition uses `steps()` timing, and keyframe moves are multiples of 4 px, so motion reads as frames. The rumble holds each pose (`steps(1, end)`) and still tilts at most 1.5 degrees. The reveal rises in five steps. The zombie walks in four frames and moves along its rail in 16 steps. The card mist moves 4 px per step over 24 seconds, the background strip 4 px per step over 45 seconds.
@@ -157,17 +170,30 @@ This implements requirements section 3.6, and replaces the blurred and soft deta
 
 All routes are under `/api`. Any unknown `/api` path returns the JSON 404 envelope, never an HTML page.
 
-**Health**
-- GET /api/health - Server status and environment. Not rate limited, so the hosting health check never fails on limits.
+**Health and Readiness**
+- GET /api/health - Liveness: server status and environment. Does not touch the database. Not rate limited.
+- GET /api/ready - Readiness, and Render's health check path. Runs `SELECT 1` through `pingDatabase(2000)`. Returns 200 `{ success: true, status: 'ready', database: 'ok', timestamp }` when the database answers within 2 seconds, otherwise 503 `{ success: false, status: 'Database unavailable', code: 'DATABASE_UNAVAILABLE', database: 'unavailable', timestamp }`. Sends `Cache-Control: no-store`. Registered before the rate limiters, so it is never limited. The response never includes the error, host, user or URL; a failure logs "Readiness check failed for <host>/<database>". `/api/health` stays separate because test suites use it as a liveness signal while the database is intentionally down.
 
 **Students**
 - POST /api/students - Create an anonymous student. The browser stores the returned ID in localStorage. Has its own tight rate limit.
 
 **College Management**
 - GET /api/colleges?studentId=<id> - Retrieve the student's saved colleges
-- POST /api/colleges - Add a new college. Returns 409 when the student already has that college.
-- PATCH /api/colleges/:collegeId - Update college details
-- DELETE /api/colleges/:collegeId - Remove a college and its application
+- POST /api/colleges - Add a new college. Body: `studentId, name, state, location, majors, scorecardId`. `majors` is an optional array of strings, normalized by `normalizeMajors()` in `backend/utils/majors.js` (trim, drop empty, case-insensitive dedupe keeping the first spelling and order, then at most 20 majors of at most 100 characters). A majors error returns 400 `ADD_ERROR` with "Majors must be a list of text", "Each major must be 100 characters or fewer" or "You can add up to 20 majors", and nothing is saved. Returns 409 `DUPLICATE_COLLEGE` when the student already has that college. `acceptanceRate` and `acceptance_rate` are ignored.
+- PATCH /api/colleges/:collegeId - Update college details (name, state, location). `majors` is ignored here, because majors are read-only in the detail view.
+- DELETE /api/colleges/:collegeId - Remove a college, its application and its checklist items in one transaction
+- Every college response uses the column list `id, student_id, name, state, location, majors, scorecard_id, created_at`, so no response carries an acceptance rate.
+
+**Supplemental Checklist** (`routes/checklist.js`, mounted at `/api/colleges/:collegeId/checklist` before `/api/colleges`)
+
+| Method and path | Body | Success | Errors |
+| --- | --- | --- | --- |
+| `GET /api/colleges/:collegeId/checklist` | none | 200, items ordered by `created_at, id` | 400 `INVALID_ID`, 404 `COLLEGE_NOT_FOUND` |
+| `POST /api/colleges/:collegeId/checklist` | `{ text }` | 201, the item | 400 `CHECKLIST_TEXT_REQUIRED` ("Enter text for the checklist item."), 400 `CHECKLIST_TEXT_TOO_LONG` (over 200 characters), 400 `CHECKLIST_LIMIT` (over 50 items), 400 `INVALID_ID`, 404 `COLLEGE_NOT_FOUND` |
+| `PATCH /api/colleges/:collegeId/checklist/:itemId` | `{ done }` (boolean) | 200, the item with a new `updated_at` | 400 `INVALID_DONE`, 400 `INVALID_ID`, 404 `CHECKLIST_ITEM_NOT_FOUND` (also for another college's item) |
+| `DELETE /api/colleges/:collegeId/checklist/:itemId` | none | 200, the deleted item | 400 `INVALID_ID`, 404 `CHECKLIST_ITEM_NOT_FOUND` |
+
+Item shape: `{ id, college_id, text, done, created_at, updated_at }`. Text is trimmed before it is saved. Every item query filters by both `college_id` and `id`, so one college's items cannot be read or changed through another college's path. An add locks the college row, so concurrent adds cannot pass the 50-item limit. All checklist routes return 503 `DATABASE_UNAVAILABLE` during a database outage.
 
 **College Lookup (Scorecard Integration)**
 - GET /api/lookup/college?name=<collegeName> - Search the U.S. College Scorecard API. Has its own rate limit.
@@ -207,8 +233,8 @@ All endpoints return JSON:
 
 **U.S. College Scorecard API**
 - Endpoint: https://api.data.gov/ed/collegescorecard/v1/schools.json
-- Query parameters: school name, API key
-- Response fields used: name, state, school.main_campus, latest.admissions.admission_rate
+- Query parameters: school name, API key, `fields=id,school.name,school.state,school.city`, `per_page=10`
+- Response fields used: `id`, `school.name`, `school.state` (converted to the full state name) and `school.city` (the location). No admissions data is requested.
 
 ### 4.4 Business Logic
 
@@ -240,9 +266,21 @@ student_id (varchar 255)                 -- holds students.id, no foreign key co
 name (varchar 255, not null)
 state (varchar 50)                       -- full name, such as "Massachusetts"
 location (varchar 255)
-acceptance_rate (decimal 5,2)            -- a percent, such as 3.45
+majors (TEXT[], not null, default '{}')  -- normalized list, at most 20 entries of 100 characters
 scorecard_id (varchar 50, for API reference)
 created_at (timestamp)
+```
+
+The `acceptance_rate` column was dropped by `migrate-majors-checklist.js`. Majors are a `TEXT[]` column rather than a table, because they are always read and written with their college, have no attributes of their own, and are never queried across colleges. The case-insensitive uniqueness is enforced by `normalizeMajors()` on the server.
+
+**college_checklist_items**
+```
+id (UUID, primary key, default gen_random_uuid())
+college_id (UUID, not null, foreign key → colleges, ON DELETE CASCADE)
+text (varchar 200, not null, CHECK (btrim(text) <> ''))
+done (boolean, not null, default false)
+created_at (timestamp)
+updated_at (timestamp)
 ```
 
 **applications**
@@ -265,8 +303,18 @@ updated_at (timestamp)
 - applications.college_id - For deadline queries
 - applications.college_id (unique) - One application per college
 - applications.deadline_date - For deadline ordering
+- college_checklist_items.college_id (`idx_checklist_college_id`) - For loading one college's checklist
 
 `backend/db/init.js` runs `schema.sql` and is safe to repeat. `migrate-full-state-names.js` and `migrate-unique-application.js` bring older databases up to date.
+
+### 5.3 Migration: Majors, Checklist and Acceptance Rate Removal
+
+`backend/db/migrate-majors-checklist.js` (`npm run db:migrate`) brings an existing database up to date. It is safe to run again.
+- Prints the database host and name (never the password). `--report` prints the current state and changes nothing.
+- Saves `id, name, acceptance_rate` of every row that had a rate to a JSON file in the OS temp folder before the column is dropped.
+- In one transaction: adds `colleges.majors TEXT[] NOT NULL DEFAULT '{}'` (existing colleges get an empty list), creates `college_checklist_items` and `idx_checklist_college_id` (`IF NOT EXISTS`), drops `colleges.acceptance_rate` (`IF EXISTS`), and rolls back if the college row count changes.
+- Run order for an existing database: back up, migrate, then start the new code, because the new code reads the `majors` column.
+- After a successful connection test at startup, the server checks the schema (`majors` present, checklist table present, `acceptance_rate` gone). If it is out of date it logs "Database schema is out of date. Run npm run db:migrate." and keeps running.
 
 ## 6. File Structure
 
@@ -278,8 +326,8 @@ spooky-college-planner/
 │   ├── css/
 │   │   ├── style.css (fonts, theme, layout, scenery, stones, dialogs)
 │   │   └── animations.css (zombie, reveal, rumble, fog, reduced motion)
-│   ├── fonts/ (self-hosted woff2: Fraunces, Plus Jakarta Sans)
-│   ├── assets/ (SVG: clouds, hills, trees, gate divider)
+│   ├── fonts/ (self-hosted woff2: Silkscreen, Pixelify Sans, Plus Jakarta Sans)
+│   ├── assets/ (pixel-art SVG sprites, see section 3.6)
 │   └── js/
 │       ├── app.js (main app controller)
 │       ├── api/
@@ -289,26 +337,29 @@ spooky-college-planner/
 │           ├── graveyard.js (graveyard rendering, delete request)
 │           ├── tombstone.js (tombstone card and fog)
 │           ├── deadline-tracker.js (zombie lanes)
-│           ├── modal.js (detail view, delete button)
+│           ├── modal.js (detail view, majors, supplemental checklist, delete button)
 │           ├── form.js (add-college form)
+│           ├── majors.js (majors chips)
 │           ├── missing-info.js (dialog for details the lookup could not find)
 │           ├── states.js (state names)
 │           ├── parallax.js (scenery layers)
 │           └── wobble.js (tap rumble on touch screens)
 ├── backend/
 │   ├── server.js (Express setup, routes, static frontend)
-│   ├── routes/ (colleges, applications, deadlines, lookup, students)
+│   ├── routes/ (colleges, checklist, applications, deadlines, lookup, students)
 │   ├── controllers/ (one per route file)
 │   ├── middleware/
 │   │   ├── errorHandler.js
 │   │   ├── cors.js
 │   │   └── security.js (helmet, rate limits)
 │   ├── db/
-│   │   ├── connection.js (PostgreSQL pool, DATABASE_SSL)
-│   │   ├── init.js, schema.sql, migrate-*.js
+│   │   ├── connection.js (PostgreSQL pool, DATABASE_SSL, testConnection, pingDatabase, checkSchema)
+│   │   ├── errors.js (DatabaseUnavailableError, wrapError, sendError)
+│   │   ├── startupChecks.js (checkDatabaseUrl, decideStart)
+│   │   ├── init.js, schema.sql, migrate-*.js (migrate-majors-checklist.js is npm run db:migrate)
 │   │   └── testConnection.js
-│   ├── utils/ (dates.js, states.js)
-│   └── config/ (.env.example)
+│   ├── utils/ (dates.js, states.js, majors.js)
+│   └── config/ (env.js, .env.example)
 ├── tests/ (node --test, jsdom, a live backend for the API tests)
 ├── render.yaml (Render blueprint)
 ├── DEPLOY.md (Render steps)
@@ -322,7 +373,7 @@ spooky-college-planner/
 1. Install Node 24 and run `npm ci`. Dependencies: express, pg, cors, dotenv, axios, helmet, express-rate-limit, morgan. Dev: jsdom.
 2. Configure PostgreSQL locally.
 3. Copy `backend/config/.env.example` to `.env` in the project root and fill it in.
-4. Create the tables with `npm run db:init`.
+4. Create the tables with `npm run db:init`. On a database created before majors and the checklist, back it up and run `npm run db:migrate` (section 5.3).
 5. Start the server with `npm start` (port 3000, or `PORT`). Express also serves the frontend, so open http://localhost:3000/.
 6. Run the tests with `npm test`.
 
@@ -332,16 +383,26 @@ spooky-college-planner/
 DATABASE_URL=postgresql://user:password@localhost:5432/spooky_planner
 DATABASE_SSL=false                  # true for a hosted database's external URL
 COLLEGE_SCORECARD_API_KEY=your_api_key_here
-NODE_ENV=development                # production turns on trust proxy and exit-on-database-failure
+NODE_ENV=development                # production turns on trust proxy and the startup checks below
 PORT=3000                           # the host sets this in production
 CORS_ORIGIN=                        # optional, extra allowed origins, comma separated
 RATE_LIMIT_MAX / RATE_LIMIT_LOOKUP_MAX / RATE_LIMIT_WINDOW_MS
 RATE_LIMIT_STUDENTS_MAX / RATE_LIMIT_STUDENTS_WINDOW_MS
+# ALLOW_LOCAL_DATABASE_URL=true     # tests only; never set on Render
 ```
+
+**Env loading.** `backend/config/env.js` exports `loadEnv()`, which loads `<root>/.env` and then `backend/config/.env` by absolute path (built from `__dirname`), so the settings are the same whatever directory the server or a script starts from. dotenv never overrides a value already in `process.env`, so values from the Render dashboard or Blueprint win. It runs once per process and returns the paths of the files that existed, never their values. It is the first statement of `server.js`, `connection.js` (before the pool is created), `init.js`, `testConnection.js` and every `migrate-*.js` script. On Render neither file exists, because both are git-ignored.
+
+**Startup order** (`startServer()` in `server.js`):
+1. `decideStart(process.env)` runs `checkDatabaseUrl()` from `backend/db/startupChecks.js`, a pure function. It refuses an unset or blank `DATABASE_URL` ("DATABASE_URL is not set. Set it to the Internal Database URL of spooky-planner-db."), an unparsable one ("DATABASE_URL is not a valid connection URL."), one with no host, and one whose host is `localhost`, `127.0.0.1` or `::1` after lowercasing and removing brackets and a trailing dot ("DATABASE_URL points at localhost (<host>). ..."). Messages name the host at most, never the user, password or URL. `ALLOW_LOCAL_DATABASE_URL=true` skips only the local-host rule, and in production it logs "ALLOW_LOCAL_DATABASE_URL is set. Do not use it on Render."
+2. In production a failed check writes the message to stderr and exits with code 1 before the port opens. Outside production the server warns (no warning for a localhost URL) and continues.
+3. `testConnection()` logs `Database: <host>/<database> (TLS: off|require|verify)`, then "Database connection successful" or "Database connection failed" with "Check DATABASE_URL. Env files loaded: <paths or none>." In production a failure exits with code 1 ("Exiting: the database connection failed in production.") without listening.
+4. After a successful connection, `checkSchema()` warns when the schema is out of date (section 5.3).
+5. Only then `app.listen(PORT, '0.0.0.0')`. Outside production the server listens whatever the result of steps 1 to 4.
 
 ### 7.3 Deployment (Render, single host)
 
-One Render web service runs Express, which serves both the API and the frontend, with a Render PostgreSQL database. `render.yaml` describes both, with `DATABASE_URL` taken from the database and `COLLEGE_SCORECARD_API_KEY` entered in the dashboard. The API client uses relative URLs, so no CORS setup is needed. The health check is `/api/health`. In production the server exits if the database connection fails at startup. `DEPLOY.md` has the steps, including running `npm run db:init` once.
+One Render web service runs Express, which serves both the API and the frontend, with a Render PostgreSQL database. `render.yaml` describes both, with `DATABASE_URL` taken from the database and `COLLEGE_SCORECARD_API_KEY` entered in the dashboard. The API client uses relative URLs, so no CORS setup is needed. `DATABASE_URL` comes from `fromDatabase: spooky-planner-db` (`property: connectionString`, the Internal Database URL) and must not be overridden in the dashboard; `NODE_ENV=production` and `DATABASE_SSL=false`. The health check path is `/api/ready`, so Render waits for the database before routing traffic to a new deploy and marks an instance unhealthy when the database goes away. In production the server refuses to start with a missing or local `DATABASE_URL` or a failed connection test, so a misconfigured deploy fails instead of serving errors. `render.yaml` never sets `ALLOW_LOCAL_DATABASE_URL` and has no `preDeployCommand` (free plan). `DEPLOY.md` has the steps: run `npm run db:init` once, then `npm run db:migrate` before or with the deploy that adds majors and the checklist. Steps that need the Render account (checking `DATABASE_URL` in the Environment tab, running the migration against Render, "Deploy latest commit") are manual steps for the owner.
 
 ## 8. Error Handling & Validation
 
@@ -355,6 +416,9 @@ One Render web service runs Express, which serves both the API and the frontend,
 
 - Duplicate college check per student
 - Valid date formats
+- Majors: an array of strings, at most 20 after dedupe, each at most 100 characters (400 `ADD_ERROR`)
+- Checklist: non-blank text of at most 200 characters, at most 50 items per college, `done` must be a boolean, ids must be UUIDs
+- `acceptanceRate` and `acceptance_rate` in a request are ignored
 - API rate limiting consideration for Scorecard API
 
 ### 8.3 Error Recovery
@@ -362,6 +426,15 @@ One Render web service runs Express, which serves both the API and the frontend,
 - If Scorecard API fails, show user message and allow manual entry
 - Network errors display retry button
 - Database errors logged server-side
+- A failed save keeps the form data, including the majors chips
+
+### 8.4 Database Unavailable (`DATABASE_UNAVAILABLE`)
+
+`backend/db/errors.js` turns database connection failures into one safe error.
+- `isConnectionError(err)` is true for the codes `ECONNREFUSED`, `ENOTFOUND`, `EAI_AGAIN`, `ETIMEDOUT`, `ECONNRESET`, `EHOSTUNREACH`, `ENETUNREACH` and PostgreSQL `57P01`, `57P03`, `3D000`, `28P01`, `28000`; for an `AggregateError` whose inner errors all match; and for pg's connect-timeout and "Connection terminated" messages.
+- `DatabaseUnavailableError` has status 503, code `DATABASE_UNAVAILABLE` and the message "The database is unavailable right now". The driver error stays on `cause` for the server log only.
+- The exported `query()` and `connect()` in `connection.js` rethrow connection failures as `DatabaseUnavailableError`. Controllers use `wrapError(error, prefix)`, which keeps that error and app errors with a known code (`DUPLICATE_COLLEGE`, `DUPLICATE_APPLICATION`) and prefixes anything else. Routes use `sendError(res, error, status, code)`, which sends 503 `DATABASE_UNAVAILABLE` for an outage and the route's own status and code otherwise.
+- The client never sees the password, user name, URL or the raw driver text such as `ECONNREFUSED`. The Add College form shows "Could not add college: The database is unavailable right now. Your details are still here, so you can try again." and keeps its data.
 
 ## 9. Performance Considerations
 

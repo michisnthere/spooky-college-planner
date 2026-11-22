@@ -538,27 +538,28 @@ function zombie() {
 }
 
 // ---------------------------------------------------------------------------
-// Sunflower: 30 x 30. Twelve petals, and a brown centre that holds the college name.
+// Sunflower: 18 x 18 (4.5rem). Eight petals and a seeded brown centre. It is small enough to fit
+// beside the zombie at the end of the lane, so the two never overlap.
 // ---------------------------------------------------------------------------
 function sunflower() {
-  const g = new Grid(30, 30);
-  const c = 15;
+  const g = new Grid(18, 18);
+  const c = 9;
   const petal = (x, y) => {
     const dx = x + 0.5 - c;
     const dy = y + 0.5 - c;
-    const radius = Math.hypot(dx, dy);
-    return radius <= 11.5 + 3.4 * Math.abs(Math.cos(6 * Math.atan2(dy, dx)));
+    return Math.hypot(dx, dy) <= 6.4 + 2.5 * Math.abs(Math.cos(4 * Math.atan2(dy, dx)));
   };
   g.fill(petal, 'petal');
-  for (let y = 0; y < 30; y += 1) for (let x = 0; x < 30; x += 1) {
+  for (let y = 0; y < 18; y += 1) for (let x = 0; x < 18; x += 1) {
     if (g.get(x, y) !== 'petal') continue;
     const open = [g.get(x - 1, y), g.get(x + 1, y), g.get(x, y - 1), g.get(x, y + 1)].some((n) => n === null);
     if (open) g.set(x, y, 'petalEdge');
-    else if (Math.hypot(x + 0.5 - c, y + 0.5 - c) > 12.5) g.set(x, y, 'petalD');
+    else if (Math.hypot(x + 0.5 - c, y + 0.5 - c) > 7) g.set(x, y, 'petalD');
   }
-  g.disc(c, c, 10.2, 'rim');
-  g.disc(c, c, 9.2, 'centre');
-  write('sunflower.svg', g, { petal: '#ffd21f', petalD: '#ffb000', petalEdge: '#c97a00', rim: '#3d2200', centre: '#6b3f00' });
+  g.disc(c, c, 5.4, 'rim');
+  g.disc(c, c, 4.5, 'centre');
+  for (const [x, y] of [[7, 7], [10, 7], [8, 10], [11, 10], [9, 8]]) g.set(x, y, 'seed');
+  write('sunflower.svg', g, { petal: '#ffd21f', petalD: '#ffb000', petalEdge: '#c97a00', rim: '#3d2200', centre: '#6b3f00', seed: '#8a5a10' });
 }
 
 // ---------------------------------------------------------------------------

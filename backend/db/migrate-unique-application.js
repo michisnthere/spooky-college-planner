@@ -3,8 +3,7 @@
 // applications.college_id. The removed rows are saved to a JSON file in the temp folder first.
 // Safe to run again. Run: node backend/db/migrate-unique-application.js
 // Add --report to only list duplicates and change nothing.
-require('dotenv').config({ path: './.env' });
-require('dotenv').config({ path: './backend/config/.env' });
+require('../config/env').loadEnv();
 const fs = require('fs');
 const os = require('os');
 const path = require('path');

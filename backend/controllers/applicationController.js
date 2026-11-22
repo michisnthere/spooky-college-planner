@@ -2,6 +2,7 @@
 // Application status tracking controller
 
 const { query } = require('../db/connection');
+const { wrapError } = require('../db/errors');
 const { parseLocalDate, startOfDay } = require('../utils/dates');
 
 // Checks an optional deadline. A missing deadline is allowed. Today is allowed, a past day is not
@@ -46,7 +47,7 @@ const updateApplicationStatus = async (collegeId, status) => {
 
     return result.rows[0];
   } catch (error) {
-    throw new Error(`Failed to update application status: ${error.message}`);
+    throw wrapError(error, 'Failed to update application status: ');
   }
 };
 
@@ -64,7 +65,7 @@ const getApplication = async (collegeId) => {
 
     return result.rows[0];
   } catch (error) {
-    throw new Error(`Failed to fetch application: ${error.message}`);
+    throw wrapError(error, 'Failed to fetch application: ');
   }
 };
 
@@ -92,7 +93,7 @@ const createApplication = async (studentId, collegeId, deadlineDate) => {
     return result.rows[0];
   } catch (error) {
     if (error.code === 'DUPLICATE_APPLICATION' || error.code === '23505') throw duplicateError();
-    throw new Error(`Failed to create application: ${error.message}`);
+    throw wrapError(error, 'Failed to create application: ');
   }
 };
 

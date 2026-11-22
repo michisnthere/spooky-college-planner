@@ -64,6 +64,12 @@ export function createFog() {
  *
  * Name text is set with textContent, never innerHTML, so names cannot inject markup.
  *
+ * Rule (bugfix 2.15): a tombstone shows the college name plus the submitted checkmark only.
+ * Only `id`, `name` and `status` are read here. Majors, checklist items, progress, location,
+ * state and any legacy fields never reach the card; they belong in the detail dialog.
+ * The fog is decoration with no text. The checkmark span holds a single "✓", so the stone's
+ * text is the name, or the name followed by "✓" when submitted.
+ *
  * @param {object} college Saved college record. Needs `id` and `name`.
  * @param {object} [handlers]
  * @param {(college: object) => void} [handlers.onSelect] Called when the stone is clicked.

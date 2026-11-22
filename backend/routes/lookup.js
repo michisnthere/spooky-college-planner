@@ -4,6 +4,7 @@
 const express = require('express');
 const router = express.Router();
 const { searchCollege } = require('../controllers/lookupController');
+const { sendError } = require('../db/errors');
 
 // GET /api/lookup/college?name=<collegeName>
 router.get('/college', async (req, res) => {
@@ -27,11 +28,7 @@ router.get('/college', async (req, res) => {
       query: name,
     });
   } catch (error) {
-    res.status(400).json({
-      success: false,
-      error: error.message,
-      code: 'LOOKUP_ERROR',
-    });
+    sendError(res, error, 400, 'LOOKUP_ERROR');
   }
 });
 
