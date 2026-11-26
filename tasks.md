@@ -2,7 +2,7 @@
 
 ## Overview
 
-Tasks run in order. Each task depends on the one before it, so the tracker runs one task at a time. Tasks 1 through 56 are complete. Task 57 (final verification for the Add College fix) is open.
+Tasks run in order. Each task depends on the one before it, so the tracker runs one task at a time. Tasks 1 through 57 are complete. Task 57 (final verification for the Add College fix) passed: the full suite ran 458 of 466 tests with 0 failures and 8 live e2e tests skipped (all 8 pass when run live). Task 58 (Easter Eggs and Jumpscare Events, requirements.md section 3.8) is complete: the owner answered the clarifying questions and the decisions are recorded in that section and in design.md section 3.7. Task 59 (spooky event scheduler, frontend/js/ui/spooky-scheduler.js) is complete: its 10 tests pass and the full suite ran 468 of 476 tests with 0 failures and 8 live e2e tests skipped. Tasks 60 through 67 are open. Tasks 68 through 73 (move the frontend to Vercel while the API and database stay on Render) are complete: their tests pass and the full suite ran 499 of 507 tests with 0 failures and 8 live e2e tests skipped. Tasks 68 through 74 do not depend on tasks 60 through 67. Task 75 (serve the frontend in development only) and task 76 (requirements.md and design.md for the Vercel hosting) are complete: the full suite ran 503 of 511 tests with 0 failures and 8 live e2e tests skipped. Task 74 (deploy and check) is a manual step for the owner, runs after tasks 75 and 76, and is open.
 
 Acceptance rate was removed from the app in Task 55. Earlier tasks that mention it keep the text struck through (~~like this~~) with a note, as a record of what was built at the time.
 
@@ -61,7 +61,25 @@ Each task lists its steps and verification checks as plain bullets. Only the top
     { "wave": 46, "tasks": ["52"] },
     { "wave": 47, "tasks": ["53", "54", "55"] },
     { "wave": 48, "tasks": ["56"] },
-    { "wave": 49, "tasks": ["57"] }
+    { "wave": 49, "tasks": ["57"] },
+    { "wave": 50, "tasks": ["58"] },
+    { "wave": 51, "tasks": ["59"] },
+    { "wave": 52, "tasks": ["60"] },
+    { "wave": 53, "tasks": ["61"] },
+    { "wave": 54, "tasks": ["62"] },
+    { "wave": 55, "tasks": ["63"] },
+    { "wave": 56, "tasks": ["64"] },
+    { "wave": 57, "tasks": ["65"] },
+    { "wave": 58, "tasks": ["66"] },
+    { "wave": 59, "tasks": ["67"] },
+    { "wave": 60, "tasks": ["68"] },
+    { "wave": 61, "tasks": ["69"] },
+    { "wave": 62, "tasks": ["70"] },
+    { "wave": 63, "tasks": ["71"] },
+    { "wave": 64, "tasks": ["72"] },
+    { "wave": 65, "tasks": ["73"] },
+    { "wave": 66, "tasks": ["75", "76"] },
+    { "wave": 67, "tasks": ["74"] }
   ]
 }
 ```
@@ -682,7 +700,7 @@ Refer to `.kiro/specs/add-college-db-majors-checklist/` (bugfix.md, design.md, t
   - Verification:
     - tests/env-config.test.js and tests/render-config.test.js pass. A scan of these documents finds acceptance rate only as struck-through history with a note.
 
-- [ ] 57. Verify the Add College Fix
+- [x] 57. Verify the Add College Fix
   - Description: Confirm the fix and that nothing else changed.
   - Steps:
     1. Re-run tests/db-bug-condition.test.js and tests/db-preservation.test.js.
@@ -692,6 +710,186 @@ Refer to `.kiro/specs/add-college-db-majors-checklist/` (bugfix.md, design.md, t
   - Verification:
     - All tests pass and the student row count is unchanged.
 
+## Easter Eggs and Jumpscare Events
+Refer to requirements.md section 3.8 and design.md section 3.7 (expanded in task 66). Decisions (owner answers from task 58): Events are decorative and optional. They use pixel-art sprites on the 4 px grid, animate only transform and opacity, never flash or strobe, and are off under prefers-reduced-motion. Every event stays in the background behind interactive content with pointer-events: none, except the clickable Easter egg tombstones. Nothing ever covers the screen or the foreground, so a "jumpscare" here means a background-only surprise. The events setting is a small pixel-style toggle in the page header on both index.html and deadlines.html, on by default for new visitors. The scheduler checks every 30 seconds with a 15% chance per check, and waits at least 2 minutes after the previous event ends or is dismissed. There are 3 decorative, unlabeled Easter egg tombstones in the graveyard scenery, each with its own hidden pixel-art animation: a skeleton hand pops up from the dirt, waves and sinks back; a ghost rises out of the stone and floats away; bats fly out. Each one is keyboard-focusable with an accessible label. College, Add College and Deadline Tracker tombstones are unchanged. Sound is in scope, so task 64 is built: an opt-in sound toggle sits next to the events toggle in the header, is off by default, and plays sound only after a user gesture. Every implementation task needs at least 5 test cases including edge cases. Run them and report either that they pass or the minimal fix proposed for each failure.
+- [ ] 58. Clarify Easter Egg Behavior With the Owner
+  - Description: Ask the owner 2-3 clarifying questions about how the events should look and behave, and wait for the answers before any code is written.
+  - Steps:
+    1. Re-read requirements.md section 3.8 and design.md.
+    2. Ask the owner 2-3 questions (group related topics) covering: where the on/off setting lives (header, settings dialog, or elsewhere) and whether it defaults on; which decorative tombstones are the clickable Easter eggs and what their hidden animation is; the event probability and minimum cooldown values; whether sound effects are in scope now (no sound exists in the app yet); what counts as a "jumpscare" (whether any event may ever briefly cover the screen or foreground, or whether all events stay in the background behind interactive content; sections 3.8.1 and 3.8.6 call them jumpscares, while 3.8.2 and 3.8.3 describe background-only effects).
+    3. Wait for the owner's answers. Record them in the Decisions line of this section and in design.md. Do not start task 59 before this.
+  - Verification:
+    - The owner has answered. The decisions are written down and no code was written for this task.
+  - Requirements: 3.8.1, 3.8.4, 3.8.5, 3.8.6
+- [x] 59. Spooky Event Scheduler
+  - Description: Add one scheduler that decides when a random spooky event may run.
+  - Steps:
+    1. Add a frontend scheduler module with a configurable probability and a minimum cooldown between consecutive events, using the values chosen in task 58.
+    2. Do not start an event right after the previous one was dismissed.
+    3. Suppress events while a form, dialog or important application action (saving, deleting) is active, and while the setting is off.
+    4. Turn events off when prefers-reduced-motion is set.
+    5. Inject the random source and the clock so tests are deterministic.
+    6. Write at least 5 tests with edge cases: probability 0 and 1, an event during the cooldown, an event right after dismissal, an open dialog or form, reduced motion, the setting off, and a clock that goes backwards. Run them and report the results, or the minimal fix proposed.
+  - Verification:
+    - The scheduler tests pass. No event starts during a cooldown, while a dialog or form is active, under reduced motion, or with the setting off.
+  - Requirements: 3.8.1, 3.8.5, 3.8.6
+- [ ] 60. Spooky Events Setting
+  - Description: Add a setting that turns randomized spooky events on or off and keeps the choice between visits.
+  - Steps:
+    1. Add the toggle in the place the owner chose in task 58, with the default the owner chose, in the pixel retro style with a visible focus state and an accessible label.
+    2. Save the choice in localStorage and read it on load. Fall back to the default when storage is unavailable or holds an invalid value.
+    3. Connect the setting to the scheduler. Switching it off stops a running event and starts no new ones.
+    4. Write at least 5 tests with edge cases: the default value, saving and reloading, an invalid stored value, storage that throws, toggling while an event runs, and keyboard operation. Run them and report the results, or the minimal fix proposed.
+  - Verification:
+    - The tests pass. The choice survives a reload and the setting works with the keyboard.
+  - Requirements: 3.8.5, 3.8.6
+- [ ] 61. Background Ghost Encounter
+  - Description: Occasionally show a pixel-art ghost that comes out from behind a tree, crosses the scene and disappears.
+  - Steps:
+    1. Draw the ghost sprite with the asset tool (crispEdges, palette colours) and keep it small.
+    2. Add a ghost event that starts from behind a tree or another decorative element, moves across the scene in stepped motion and removes itself when the animation ends.
+    3. Place the ghost in the scenery layer behind interactive content with pointer-events: none. Run it only through the scheduler, never on every page load.
+    4. Write at least 5 tests with edge cases: the element is removed after the animation, it does not run on every load, it never has pointer events, it sits below content in the stacking order, it does not run under reduced motion, and a second request while it runs is ignored. Run them and report the results, or the minimal fix proposed.
+  - Verification:
+    - The tests pass. The ghost never blocks a click and leaves no element behind.
+  - Requirements: 3.8.1, 3.8.2, 3.8.7
+- [ ] 62. Haunted Eyes
+  - Description: Occasionally show a pair of glowing pixel-art eyes in the background that blink and disappear.
+  - Steps:
+    1. Draw the eyes sprite with the asset tool. The glow uses hard-edged pixels, not blur.
+    2. Add an eyes event that fades in at a spot in the scenery, blinks and disappears, started only by the scheduler.
+    3. Keep the eyes behind interactive content with pointer-events: none, with no flashing or strobing (the blink is slower than 3 times per second).
+    4. Write at least 5 tests with edge cases: the eyes appear, blink and are removed, they never receive clicks, the blink rate stays under the flash limit, they do not run under reduced motion, and they do not run while a dialog is open. Run them and report the results, or the minimal fix proposed.
+  - Verification:
+    - The tests pass. The eyes never block content and are removed when finished.
+  - Requirements: 3.8.1, 3.8.3, 3.8.6, 3.8.7
+- [ ] 63. Interactive Tombstone Easter Egg
+  - Description: Make the designated decorative tombstones trigger a hidden spooky animation when clicked, without touching college tombstones.
+  - Steps:
+    1. Mark the decorative tombstones the owner chose in task 58 and draw the hidden animation as pixel art, using the animation the owner chose.
+    2. Add the click handler on those decorative tombstones only. College, Add College and Deadline Tracker tombstones keep their current behavior.
+    3. Ignore clicks while the animation runs and while a dialog or form is open. Make the egg reachable by keyboard with an accessible label, and skip the animation under reduced motion.
+    4. Write at least 5 tests with edge cases: a click plays the animation, a click on a college tombstone is unchanged, repeated fast clicks play it once, a click while a dialog is open does nothing, reduced motion, and keyboard activation. Run them and report the results, or the minimal fix proposed.
+  - Verification:
+    - The tests pass. College tombstone clicks, wobble and detail views behave as before.
+  - Requirements: 3.8.1, 3.8.4, 3.8.6
+- [ ] 64. Optional Sound Effects
+  - Description: Add optional sound for spooky events that stays off until the user turns it on. Build this task only if the owner put sound in scope in task 58. If not, record that and mark it done with no code.
+  - Steps:
+    1. Add a separate sound setting that defaults to off and needs a deliberate user action to turn on. Save it in localStorage.
+    2. Play a short, small sound only when the setting is on, and only after a user gesture so browser autoplay rules are respected. Fail quietly when audio is unavailable.
+    3. Write at least 5 tests with edge cases: sound off by default, no playback while off, playback when on, an invalid stored value, and audio that throws or is blocked. Run them and report the results, or the minimal fix proposed.
+  - Verification:
+    - The tests pass. A new visitor hears nothing.
+  - Requirements: 3.8.6
+- [ ] 65. Layering, Motion Safety & Performance
+  - Description: Check that all spooky events stay behind content, do not shift the layout, and do not flash.
+  - Steps:
+    1. Check that scenery effects have pointer-events: none and sit behind interactive content, and that only the Easter egg tombstone takes clicks.
+    2. Check that no event changes the layout or the scroll position, and that events animate only transform and opacity.
+    3. Add every new animation to the reduced-motion list, and check that none flashes more than 3 times per second.
+    4. Check that sprites are small SVG files and measure the page in Chrome at desktop and 375px for layout shift and console errors.
+    5. Write at least 5 tests with edge cases: the pointer-events and z-index rules in the CSS, transform and opacity only, every animation in the reduced-motion list, asset file sizes, and no layout shift after an event. Run them and report the results, or the minimal fix proposed.
+  - Verification:
+    - The tests pass. The measurements show no layout shift and no console errors.
+  - Requirements: 3.8.1, 3.8.2, 3.8.3, 3.8.6, 3.8.7
+- [ ] 66. Update design.md for Easter Eggs
+  - Description: Document the new components in the root design.md.
+  - Steps:
+    1. Add a design.md section for the scheduler, the setting, the ghost, the haunted eyes, the Easter egg tombstone and the optional sound, with the owner's decisions from task 58.
+    2. Describe the layering, the reduced-motion handling and the performance limits.
+    3. Note how the section 3.8 reduced-motion rule fits with the existing animation rules.
+    4. Check that every requirement 3.8.1 to 3.8.7 appears in the document.
+  - Verification:
+    - design.md covers each component and every requirement 3.8.1 to 3.8.7.
+  - Requirements: 3.8.1 to 3.8.7
+- [ ] 67. Checkpoint: Easter Eggs
+  - Description: Confirm the Easter egg features work and nothing else changed.
+  - Steps:
+    1. Run the full suite with npm test and report the totals.
+    2. Check in Chrome at desktop and 375px that events can be turned off, that a reload keeps the setting, and that dialogs, forms and college tombstones behave as before.
+    3. Report any failing test with the minimal fix proposed, and ask the owner to review the events.
+  - Verification:
+    - All tests pass and the owner has reviewed the events.
+  - Requirements: 3.8.1 to 3.8.7
+## Deployment (Vercel frontend, Render API)
+- [x] 68. Require ORIGIN_SECRET at Startup
+  - Description: Stop a production start when ORIGIN_SECRET is missing or too short, the same way a bad DATABASE_URL stops it.
+  - Steps:
+    1. Add checkOriginSecret to backend/db/startupChecks.js with the codes ORIGIN_SECRET_MISSING and ORIGIN_SECRET_TOO_SHORT (under 32 characters after trimming).
+    2. In decideStart, check DATABASE_URL first, then ORIGIN_SECRET. Production stops on a failure. Development never stops, and warns only for a short secret.
+    3. Keep the secret value out of every message. Add ORIGIN_SECRET to backend/config/.env.example as a commented placeholder.
+    4. Pass a test secret to every existing test that starts a production server.
+    5. Write at least 5 tests with edge cases: unset, blank or whitespace, 31 and 32 characters, a valid secret, development with no secret, no message containing the value, and the real server exiting 1. Run them and report the results, or the minimal fix proposed.
+  - Verification:
+    - tests/origin-secret.test.js tests 1 to 8 pass. NODE_ENV=production npm start without ORIGIN_SECRET exits 1 with "ORIGIN_SECRET is not set".
+- [x] 69. Origin Secret Middleware
+  - Description: Reject /api requests that did not come through Vercel.
+  - Steps:
+    1. Add backend/middleware/originSecret.js. When ORIGIN_SECRET is set, an /api request without a matching x-origin-secret header gets 403 with code FORBIDDEN_ORIGIN. A matching request gets req.viaVercel = true.
+    2. Compare SHA-256 digests with crypto.timingSafeEqual, so values of any length are safe to compare. Read the secret once at startup.
+    3. Register it in server.js after /api/health and /api/ready and before the rate limiters, so Render's health check needs no secret.
+    4. Log rejected requests without the header value or the query string.
+    5. Write at least 5 tests with edge cases: no header, wrong, different-length and case-changed headers, the correct header, health and ready without the header, an unset secret, and no echo of the value. Run them and report the results, or the minimal fix proposed.
+  - Verification:
+    - tests/origin-secret.test.js tests 9 to 14 pass.
+- [x] 70. Rate Limits by Visitor IP
+  - Description: Count rate limits per visitor, not per Vercel server.
+  - Steps:
+    1. Add a keyGenerator to the limiters in backend/middleware/security.js. For requests with req.viaVercel, use the leftmost X-Forwarded-For entry, which Vercel sets to the visitor IP. Otherwise use req.ip. Pass both through ipKeyGenerator.
+    2. Fall back to req.ip when the leftmost entry is empty or not a valid IP.
+    3. Write at least 5 tests with edge cases: two visitors with separate counters, 429 at the limit, a garbage header, a spoofed header without the secret, and IPv6 visitors in one /56. Run them and report the results, or the minimal fix proposed.
+  - Verification:
+    - tests/origin-secret.test.js tests 15 to 20 pass, and the production rate-limit test in tests/production-hardening.test.js passes with the secret header.
+- [x] 71. Serve Only the API From Render
+  - Description: Remove the static frontend from Express. The frontend is hosted on Vercel.
+  - Steps:
+    1. Remove express.static and the path import from backend/server.js.
+    2. Rewrite tests/static-hosting.test.js and the production-hardening checks that expected pages from the server.
+    3. Write at least 5 tests with edge cases: / returns the JSON 404, pages, CSS and JS return 404, path traversal returns 404, unknown /api paths keep the JSON 404, and /api/health still answers. Run them and report the results, or the minimal fix proposed.
+  - Verification:
+    - tests/static-hosting.test.js passes. http://localhost:3000/ returns the JSON 404.
+- [x] 72. Vercel Config
+  - Description: Add frontend/vercel.json so Vercel serves the frontend and forwards /api to Render with the origin secret.
+  - Steps:
+    1. Use routes only (routes cannot be combined with rewrites or headers): a headers route for every path with continue: true, the /api/(.*) route to https://spooky-college-planner.onrender.com/api/$1 with a request.headers transform that sets x-origin-secret from $ORIGIN_SECRET, and the filesystem route last.
+    2. Copy every header helmet sends in production, including the CSP with connect-src 'self'.
+    3. Write at least 5 tests with edge cases: the file parses with no conflicting keys, route order, the https onrender.com destination, the transform, the CSP and the other headers match helmet, no secret in the file, and same-origin /api in the client. Run them and report the results, or the minimal fix proposed.
+  - Verification:
+    - tests/vercel-config.test.js passes.
+- [x] 73. Render Config and Deploy Docs
+  - Description: Update render.yaml, .env.example and DEPLOY.md for the split hosting.
+  - Steps:
+    1. Add ORIGIN_SECRET to render.yaml with sync: false, and mark the service as API only.
+    2. Rewrite DEPLOY.md: the Vercel project setup (Root Directory frontend, Framework Preset Other, no build), ORIGIN_SECRET in both tables, the 403 and JSON 404 checks, the migration order (secret on Render before the push), preview deployments sharing the production database, lost localStorage IDs, and the CSP note.
+    3. Write at least 5 tests with edge cases in tests/render-config.test.js: ORIGIN_SECRET in render.yaml with no value, the .env.example placeholder, the Vercel steps in DEPLOY.md, the migration order, and no secret in tracked files. Run the full suite and report the results, or the minimal fix proposed.
+  - Verification:
+    - The full suite ran 499 of 507 tests with 0 failures and 8 live e2e tests skipped.
+- [ ] 74. Deploy and Check (manual, owner)
+  - Description: Move the live site to Vercel. These steps need the owner's Render and Vercel accounts; the agent does not perform them.
+  - Steps:
+    1. Generate the origin secret (DEPLOY.md, Before you start).
+    2. On Render, add ORIGIN_SECRET to the web service and save. The old code ignores it.
+    3. Push the code. Render deploys the API-only server.
+    4. Create the Vercel project: Root Directory frontend, Framework Preset Other, no build command, ORIGIN_SECRET for Production and Preview. Deploy.
+    5. Check: /api/ready on Render returns 200, /api/colleges?studentId=x on Render returns 403, / on Render returns the JSON 404, and the DEPLOY.md smoke test passes on the Vercel URL and one preview URL with no CSP errors in the console.
+  - Verification:
+    - The app works end to end on https://<app>.vercel.app.
+- [x] 75. Serve the Frontend in Development Only
+  - Description: Let the app run locally from one server again. Outside production Express serves frontend/; in production it serves the API only.
+  - Steps:
+    1. In backend/server.js, register express.static for frontend/ only when NODE_ENV is not production, after the /api routes and before the JSON 404.
+    2. Document in DEPLOY.md, backend/config/.env.example and design.md that ORIGIN_SECRET stays unset locally, because the local pages send no x-origin-secret header.
+    3. Write at least 5 tests with edge cases in tests/static-hosting.test.js, against a development server and a production server: development serves / and the pages, CSS and JS with security headers, unknown files and /api paths are the JSON 404, traversal and dotfiles leak nothing, and API routes win; production returns the JSON 404 for / and for every page, CSS, JS and config file, blocks traversal, and keeps /api/health open while other /api paths need the secret. Run them and report the results, or the minimal fix proposed.
+  - Verification:
+    - tests/static-hosting.test.js passes (12 tests). With npm run dev, http://localhost:3000/ loads the graveyard.
+- [x] 76. Update requirements.md and design.md for the Vercel Hosting
+  - Description: Bring the root requirements and design documents in line with tasks 68 to 75.
+  - Steps:
+    1. Add requirements.md section 4.1 Hosting: frontend on Vercel, API and database on Render, the origin secret, per-visitor rate limits, preview deployments, development-only static files, and the accepted loss of saved colleges from the old domain.
+    2. Update design.md: the file structure, setup step 5, the environment variables, the startup order, section 7.3 (Vercel config and the Render service), and section 10 (CORS, origin secret, security headers, rate limiting, secrets).
+  - Verification:
+    - The full suite ran 503 of 511 tests with 0 failures and 8 live e2e tests skipped.
 ## Notes
 
 - Estimated timeline: 15 to 21 hours of development.

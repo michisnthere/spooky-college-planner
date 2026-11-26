@@ -75,7 +75,7 @@ function startTlsFront(target, cert, key) {
 
 async function runServer(port, env, waitMs) {
   const child = spawn(process.execPath, [path.join(ROOT, 'backend', 'server.js')], {
-    cwd: ROOT, env: { ...process.env, PORT: String(port), NODE_ENV: 'production', ALLOW_LOCAL_DATABASE_URL: 'true', ...env }, stdio: 'ignore',
+    cwd: ROOT, env: { ...process.env, PORT: String(port), NODE_ENV: 'production', ORIGIN_SECRET: 'test-origin-secret-for-automated-tests-0001', ALLOW_LOCAL_DATABASE_URL: 'true', ...env }, stdio: 'ignore',
   });
   try {
     const result = await new Promise((resolve) => {
@@ -219,4 +219,55 @@ test('DEPLOY.md covers every step and every variable in render.yaml', () => {
     assert.ok(doc.includes(word), `DEPLOY.md does not mention "${word}"`);
   }
   assert.equal(/postgres(ql)?:\/\/\w+:(?!your_password|<)[^@\s]+@/.test(doc), false, 'DEPLOY.md contains a connection string with a password');
+});
+
+// ---- Vercel migration, task 73: render.yaml, .env.example and DEPLOY.md for the split hosting ----
+test('render.yaml lists ORIGIN_SECRET as sync: false with no value, and keeps /api/ready', () => {
+  const y = read('render.yaml');
+  assert.match(y, /key:\s*ORIGIN_SECRET\s*\n\s*sync:\s*false/);
+  assert.equal(/key:\s*ORIGIN_SECRET\s*\n\s*value:/.test(y), false, 'ORIGIN_SECRET must not have a value in render.yaml');
+  assert.match(y, /healthCheckPath:\s*\/api\/ready\s*$/m);
+  assert.match(y, /API only/);
+});
+test('.env.example documents ORIGIN_SECRET as a commented placeholder only', () => {
+  const example = read('backend/config/.env.example');
+  const lines = example.split(/\r?\n/).filter((l) => /ORIGIN_SECRET=/.test(l));
+  assert.ok(lines.length >= 1, 'ORIGIN_SECRET is not listed');
+  for (const line of lines) assert.match(line, /^#\s*ORIGIN_SECRET=<[^>]+>\s*$/, line);
+  assert.match(example, /32 characters/);
+});
+test('DEPLOY.md covers the Vercel setup: root directory, secret in Production and Preview, and the 403 check', () => {
+  const doc = read('DEPLOY.md');
+  for (const word of ['ORIGIN_SECRET', 'x-origin-secret', 'Root Directory to `frontend`', 'Production and Preview', 'FORBIDDEN_ORIGIN', 'frontend/vercel.json', 'localStorage']) {
+    assert.ok(doc.includes(word), `DEPLOY.md does not mention "${word}"`);
+  }
+  assert.match(doc, /\| `CORS_ORIGIN` \| \(leave unset\) \|/);
+  assert.match(doc, /Preview deployments forward to the same Render API/);
+});
+test('edge: the migration steps put the secret on Render before the new code is pushed', () => {
+  const doc = read('DEPLOY.md');
+  const start = doc.indexOf('## Moving an existing Render-only deploy to Vercel');
+  assert.ok(start > -1, 'missing migration section');
+  const s = doc.slice(start, doc.indexOf('\n## ', start + 3));
+  const secretStep = s.indexOf('On Render, add `ORIGIN_SECRET`');
+  const pushStep = s.indexOf('Push the new code');
+  assert.ok(secretStep > -1 && pushStep > -1, 'missing a migration step');
+  assert.ok(secretStep < pushStep, 'the secret must be set on Render before the push');
+});
+test('edge: no tracked file holds an origin secret value', () => {
+  const tracked = spawnSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' }).stdout.split('\0').filter(Boolean);
+  const local = [];
+  for (const f of ['.env', 'backend/config/.env']) {
+    try {
+      const m = /^\s*ORIGIN_SECRET\s*=\s*(\S+)/m.exec(read(f));
+      if (m) local.push(m[1]);
+    } catch { /* file absent */ }
+  }
+  for (const file of [...tracked, 'frontend/vercel.json', 'tests/origin-secret.test.js']) {
+    if (!/\.(js|json|md|ya?ml|example|html|txt)$/.test(file)) continue;
+    let text;
+    try { text = read(file); } catch { continue; }
+    for (const m of text.matchAll(/ORIGIN_SECRET\s*[:=]\s*["']?([A-Za-z0-9]{32,})/g)) assert.fail(`${file} assigns a literal secret`);
+    for (const value of local) assert.equal(text.includes(value), false, `${file} contains the local ORIGIN_SECRET`);
+  }
 });

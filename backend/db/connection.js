@@ -82,7 +82,7 @@ const testConnection = async () => {
 const checkSchema = async () => {
   try {
     const columns = await pool.query(
-      "SELECT column_name FROM information_schema.columns WHERE table_name = 'colleges'"
+      "SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'colleges'"
     );
     const names = new Set(columns.rows.map((r) => r.column_name));
     const checklist = await pool.query("SELECT to_regclass('college_checklist_items') AS t");

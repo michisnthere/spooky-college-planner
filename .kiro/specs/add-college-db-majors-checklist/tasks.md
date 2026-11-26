@@ -1,304 +1,896 @@
-# Implementation Plan
+# Implementation Plan: Spooky College Planner
 
 ## Overview
 
-This plan fixes the Add College ECONNREFUSED failure and bundles the requested Add College changes: majors chips, a per-college supplemental checklist, a name-only tombstone with the existing submitted checkmark, removal of acceptance rate, and the move of the database to Render. The root cause is confirmed: the Render deployment runs with `NODE_ENV=production` and a `DATABASE_URL` that is missing or points at `localhost`, and the server listens before it tests the database while `/api/health` never touches the database. It follows the exploratory bugfix workflow: explore the bug on unfixed code, capture preserved behavior, apply the fix, then validate.
+Tasks run in order. Each task depends on the one before it, so the tracker runs one task at a time. Tasks 1 through 57 are complete. Task 57 (final verification for the Add College fix) passed: the full suite ran 458 of 466 tests with 0 failures and 8 live e2e tests skipped (all 8 pass when run live). Task 58 (Easter Eggs and Jumpscare Events, requirements.md section 3.8) is complete: the owner answered the clarifying questions and the decisions are recorded in that section and in design.md section 3.7. Task 59 (spooky event scheduler, frontend/js/ui/spooky-scheduler.js) is complete: its 10 tests pass and the full suite ran 468 of 476 tests with 0 failures and 8 live e2e tests skipped. Tasks 60 through 67 are open. Tasks 68 through 73 (move the frontend to Vercel while the API and database stay on Render) are complete: their tests pass and the full suite ran 499 of 507 tests with 0 failures and 8 live e2e tests skipped. Tasks 68 through 74 do not depend on tasks 60 through 67. Task 75 (serve the frontend in development only) and task 76 (requirements.md and design.md for the Vercel hosting) are complete: the full suite ran 503 of 511 tests with 0 failures and 8 live e2e tests skipped. Task 74 (deploy and check) is a manual step for the owner, runs after tasks 75 and 76, and is open.
 
-Always re-read `.kiro/specs/add-college-db-majors-checklist/bugfix.md` and `design.md` before starting a task. Tests use `node:test`, `jsdom`, and `tests/support/backend.js`. Property-style tests use a seeded generator in `tests/support/random.js` (200 cases per property, seed printed on failure), because the stack asks for minimal dependencies. Each feature gets at least 5 test cases including edge cases; after running them, report the result or the minimal fix proposed for any failure.
+Acceptance rate was removed from the app in Task 55. Earlier tasks that mention it keep the text struck through (~~like this~~) with a note, as a record of what was built at the time.
+
+Each task lists its steps and verification checks as plain bullets. Only the top-level task line is a checkbox, so the tracker counts one item per task.
+
+## Task Dependency Graph
+
+```json
+{
+  "waves": [
+    { "wave": 1, "tasks": ["1"] },
+    { "wave": 2, "tasks": ["2"] },
+    { "wave": 3, "tasks": ["3"] },
+    { "wave": 4, "tasks": ["4"] },
+    { "wave": 5, "tasks": ["5"] },
+    { "wave": 6, "tasks": ["6"] },
+    { "wave": 7, "tasks": ["7"] },
+    { "wave": 8, "tasks": ["8"] },
+    { "wave": 9, "tasks": ["9"] },
+    { "wave": 10, "tasks": ["10"] },
+    { "wave": 11, "tasks": ["11"] },
+    { "wave": 12, "tasks": ["12"] },
+    { "wave": 13, "tasks": ["13"] },
+    { "wave": 14, "tasks": ["14"] },
+    { "wave": 15, "tasks": ["15"] },
+    { "wave": 16, "tasks": ["16"] },
+    { "wave": 17, "tasks": ["17"] },
+    { "wave": 18, "tasks": ["18"] },
+    { "wave": 19, "tasks": ["19"] },
+    { "wave": 20, "tasks": ["20"] },
+    { "wave": 21, "tasks": ["21"] },
+    { "wave": 22, "tasks": ["22"] },
+    { "wave": 23, "tasks": ["23"] },
+    { "wave": 24, "tasks": ["24"] },
+    { "wave": 25, "tasks": ["25"] },
+    { "wave": 26, "tasks": ["26"] },
+    { "wave": 27, "tasks": ["27"] },
+    { "wave": 28, "tasks": ["28"] },
+    { "wave": 29, "tasks": ["29"] },
+    { "wave": 30, "tasks": ["30"] },
+    { "wave": 31, "tasks": ["31"] },
+    { "wave": 32, "tasks": ["32"] },
+    { "wave": 33, "tasks": ["33"] },
+    { "wave": 34, "tasks": ["34"] },
+    { "wave": 35, "tasks": ["35"] },
+    { "wave": 36, "tasks": ["36"] },
+    { "wave": 37, "tasks": ["37", "38", "39", "40"] },
+    { "wave": 38, "tasks": ["41"] },
+    { "wave": 39, "tasks": ["42"] },
+    { "wave": 40, "tasks": ["43"] },
+    { "wave": 41, "tasks": ["44", "45", "46", "47"] },
+    { "wave": 42, "tasks": ["48"] },
+    { "wave": 43, "tasks": ["49"] },
+    { "wave": 44, "tasks": ["50"] },
+    { "wave": 45, "tasks": ["51"] },
+    { "wave": 46, "tasks": ["52"] },
+    { "wave": 47, "tasks": ["53", "54", "55"] },
+    { "wave": 48, "tasks": ["56"] },
+    { "wave": 49, "tasks": ["57"] },
+    { "wave": 50, "tasks": ["58"] },
+    { "wave": 51, "tasks": ["59"] },
+    { "wave": 52, "tasks": ["60"] },
+    { "wave": 53, "tasks": ["61"] },
+    { "wave": 54, "tasks": ["62"] },
+    { "wave": 55, "tasks": ["63"] },
+    { "wave": 56, "tasks": ["64"] },
+    { "wave": 57, "tasks": ["65"] },
+    { "wave": 58, "tasks": ["66"] },
+    { "wave": 59, "tasks": ["67"] },
+    { "wave": 60, "tasks": ["68"] },
+    { "wave": 61, "tasks": ["69"] },
+    { "wave": 62, "tasks": ["70"] },
+    { "wave": 63, "tasks": ["71"] },
+    { "wave": 64, "tasks": ["72"] },
+    { "wave": 65, "tasks": ["73"] },
+    { "wave": 66, "tasks": ["75", "76"] },
+    { "wave": 67, "tasks": ["74"] }
+  ]
+}
+```
 
 ## Tasks
 
-- [x] 1. Write bug condition exploration test
-  - **Property 1: Bug Condition** - Misconfigured production deploys serve requests, the health check is blind to the database, and database errors leak raw driver text
-  - **CRITICAL**: This test MUST FAIL on unfixed code - failure confirms the bug exists
-  - **DO NOT attempt to fix the test or the code when it fails**
-  - **NOTE**: This test encodes the expected behavior - it will validate the fix when it passes after implementation
-  - **GOAL**: Surface counterexamples that demonstrate the bug exists
-  - **Scoped PBT Approach**: The bug is deterministic, so scope the property to concrete failing cases: production starts with a missing, `localhost` or unresolvable `DATABASE_URL`; a development server with an unreachable database; and scripts started from cwd = project root, `backend/` and `backend/db`
-  - Create `tests/support/random.js` (small seeded generator: ints, strings with spaces/case variants/unicode, picks, subsets; seed printed on failure) for use by all property tests in this plan
-  - Create `tests/db-bug-condition.test.js`. Spawn `backend/server.js` on a free port (check it is free first, e.g. 3928); while each child runs, poll its port every 50 ms and record whether any TCP connection was accepted. These tests create no database rows, because the inserts fail
-  - Bug condition from design: `isBugCondition(input)` is true when `servesWhileBroken` (production with a missing, local or unreachable `DATABASE_URL` and the server accepted a connection) OR `healthBlind` (health check path requested while the database is unreachable) OR `rawDriverError` (a database request while the database is unreachable) OR `cwdDependent` (`resolveEnv` differs between cwd = `<root>` and cwd = `<root>/backend`)
-  - Case 1 (listens before exiting, 1.11): `NODE_ENV=production`, `DATABASE_URL=postgresql://u:secretpw@db.invalid:5432/x`; assert exit code 1 and zero accepted connections
-  - Case 2 (localhost accepted, 1.13): `NODE_ENV=production`, `DATABASE_URL=postgresql://u:secretpw@localhost:1/x`; assert stderr names localhost ("points at localhost"), exit code 1, zero accepted connections
-  - Case 3 (missing URL accepted, 1.13): `NODE_ENV=production`, `DATABASE_URL=''` (dotenv does not override an empty value); assert stderr contains "DATABASE_URL is not set" and exit code 1
-  - Case 4 (health blind, 1.12): `NODE_ENV=development`, unreachable URL `postgresql://u:secretpw@127.0.0.1:1/x`; assert `/api/health` is 200 and `/api/ready` is 503 with `code: 'DATABASE_UNAVAILABLE'` within 3 s
-  - Case 5 (raw driver error, 1.1): same server; assert `POST /api/students` returns 503 with `code: 'DATABASE_UNAVAILABLE'` and an `error` without `secretpw`, `u:`, `postgresql://`, or `ECONNREFUSED`
-  - Case 6 (password guard): stdout, stderr and every response body of cases 1 to 5 contain neither `secretpw` nor `postgresql://` (passes on unfixed code; kept as a guard)
-  - Case 7 (startup log, 1.5): the case 4 server's startup output contains `Database: 127.0.0.1/x` and "failed", and not the password
-  - Case 8 (cwd = `backend/`, 1.3): spawn `node server.js` from `backend/` with `DATABASE_URL` removed from the child env; the startup log names `localhost/spooky_planner`
-  - Case 9 (script from another cwd, 1.3): run `node backend/db/testConnection.js` with cwd = `backend/db` and no `DATABASE_URL` in the child env; it reaches `localhost/spooky_planner`
-  - Property loop: random subsets of {root `.env` present, `config/.env` present, pre-set `DATABASE_URL`} × cwd {root, `backend/`, OS temp} resolve the same `DATABASE_URL` for every cwd (use temp copies of the env files; never print values)
-  - Expected Behavior asserted (from design `expectedBehavior`): misconfigured production → `exitCode = 1 AND acceptedConnections = 0 AND log names the problem AND log has no password, user or URL`; health check with an unreachable database → `status = 503 AND code = 'DATABASE_UNAVAILABLE' AND elapsedMs <= 3000`; other database requests → `status = 503 AND code = 'DATABASE_UNAVAILABLE' AND NOT containsAny(error, [password, user, 'postgresql://', 'ECONNREFUSED'])`; `resolveEnv(cwd=root) = resolveEnv(cwd=backend)`
-  - Run test on UNFIXED code: `node --test tests/db-bug-condition.test.js`
-  - **EXPECTED OUTCOME**: Test FAILS (this is correct - it proves the bug exists)
-  - Document counterexamples found (for example "production child accepted N connections before exiting with code 1", "no log line names localhost or a missing DATABASE_URL", "/api/ready returns the 404 envelope", "POST /api/students returns 500 'Failed to create student: connect ECONNREFUSED ::1:1; connect ECONNREFUSED 127.0.0.1:1'")
-  - Mark task complete when test is written, run, and failure is documented
-  - _Requirements: 1.1, 1.3, 1.4, 1.5, 1.11, 1.12, 1.13, 2.1, 2.2, 2.3, 2.4, 2.5, 2.20, 2.21, 2.22_
+### Setup Phase
 
-- [x] 2. Write preservation property tests (BEFORE implementing fix)
-  - **Property 2: Preservation** - Non-buggy starts and requests are unchanged
-  - **IMPORTANT**: Follow observation-first methodology
-  - Non-bug condition: the server's database is reachable and its env does not depend on cwd, or the server runs outside production (`isBugCondition` returns false)
-  - Record the student row count (`SELECT COUNT(*) FROM students`) before running tests, for the checkpoint in task 4
-  - Observe on UNFIXED code and record: `parseSslOption` results for unset, `false`, `true`, `require`, `verify`; state normalization (`CA` and `california` store "California"); duplicate add returns 409 `DUPLICATE_COLLEGE`; deadline save and update; `/api/health` JSON; JSON 404 envelope for `/api/nope`; production exit code 1 on startup connection failure; development start with an unreachable or `localhost` database; a reused student ID creates no new student
-  - Create `tests/db-preservation.test.js` with:
-    - SSL options: `parseSslOption` returns the observed values; local URL with `DATABASE_SSL` unset or `false` uses no TLS (3.1)
-    - Env precedence: a value already in `process.env` is not overridden by env files (dashboard values win)
-    - Production exit: `NODE_ENV=production` with `postgres://nobody:none@127.0.0.1:1/none` exits with code 1 (3.2; after the fix the exit comes from the URL check, the assertion is the same)
-    - Development start (3.13): `NODE_ENV=development` with an unreachable URL and with a `localhost:1` URL still listens, and `/api/health` answers 200 with the observed JSON
-    - Health and 404: envelopes equal the observed JSON (3.11)
-    - Property loop: random state inputs (two-letter codes and full names in random case and padding) normalize to the observed full name (3.6)
-    - Student reuse: adding two colleges with the same student ID leaves the student count unchanged (3.3)
-  - Run the existing suites that do not involve acceptance rate (`state-names`, `college-duplicate-backend`, `duplicate-application`, `deadline-update`, `delete-persistence`, `static-hosting`, `production-hardening`, `render-config`, `student-error`) and record which pass
-  - Run tests on UNFIXED code
-  - **EXPECTED OUTCOME**: Tests PASS (this confirms baseline behavior to preserve)
-  - Mark task complete when tests are written, run, and passing on unfixed code
-  - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 3.11, 3.12, 3.13_
+- [x] 1. Project Setup & Dependencies
+  - Description: Initialize Node.js project and install required dependencies.
+  - Steps:
+    1. Create root directory structure (frontend/, backend/, package.json).
+    2. Run npm init -y to create package.json.
+    3. Install dependencies: npm install express pg cors dotenv.
+    4. Create backend/server.js starter file with basic Express setup.
+    5. Create .gitignore with node_modules/ and .env.
+    6. Create backend/config/.env template file.
+  - Verification:
+    - node backend/server.js runs without errors.
+    - Console logs "Server running on port 3000".
+    - npm list shows express, pg, cors, dotenv installed.
 
-- [x] 3. Fix for Add College database connection failure, plus majors, checklist, name-only tombstone and acceptance rate removal
+- [x] 2. Database Connection Setup
+  - Description: Configure PostgreSQL connection with pg-pool for connection pooling.
+  - Steps:
+    1. Create backend/db/connection.js with pg.Pool initialization.
+    2. Read DATABASE_URL from .env.
+    3. Export connection pool for use across app.
+    4. Create test query function to verify connectivity.
+    5. Update backend/server.js to initialize db connection on startup.
+  - Verification:
+    - .env contains a valid DATABASE_URL.
+    - Running SELECT 1 through connection.js returns a row.
+    - Console shows successful database connection.
 
-  - [x] 3.1 Add the production `DATABASE_URL` check in `backend/db/startupChecks.js`
-    - Create `backend/db/startupChecks.js` with `LOCAL_HOSTS = ['localhost', '127.0.0.1', '::1']` and the pure function `checkDatabaseUrl(env = process.env)` (no logging, no exit)
-    - Unset, empty or whitespace `DATABASE_URL` → `{ ok: false, code: 'DATABASE_URL_MISSING', message: 'DATABASE_URL is not set. Set it to the Internal Database URL of spooky-planner-db.' }`
-    - `new URL()` throws → `DATABASE_URL_INVALID`, "DATABASE_URL is not a valid connection URL." (value not printed)
-    - Empty hostname (e.g. `postgresql:///spooky_planner`) → `DATABASE_URL_NO_HOST`, "DATABASE_URL has no host. Set it to the Internal Database URL of spooky-planner-db."
-    - Hostname lowercased, with `[`/`]` and a trailing `.` removed, in `LOCAL_HOSTS` → `DATABASE_URL_LOCALHOST`, "DATABASE_URL points at localhost (<host>). Set it to the Internal Database URL of spooky-planner-db." (host only; never user or password)
-    - `env.ALLOW_LOCAL_DATABASE_URL === 'true'` skips only the local host rule; a missing, invalid or host-less URL is still refused. This switch is test-only and never set in `render.yaml`
-    - Otherwise `{ ok: true }`
-    - Tested in 3.4 (`tests/startup-health.test.js` cases 1 to 4 and the startup property)
-    - _Bug_Condition: isBugCondition(input) where prod AND (url is unset OR isLocalHost(host)) (misconfiguredProd)_
-    - _Expected_Behavior: log names the problem ('DATABASE_URL is not set', 'DATABASE_URL points at localhost') with no password, user name or full URL (Property 1)_
-    - _Preservation: the check never stops a non-production start (3.13)_
-    - _Requirements: 1.13, 2.22, 3.13_
+- [x] 3. Database Schema Creation
+  - Description: Create PostgreSQL tables for students, colleges, and applications.
+  - Steps:
+    1. Create backend/db/schema.sql with table definitions:
+       - students (id, email, name, created_at)
+       - colleges (id, student_id, name, state, location, ~~acceptance_rate,~~ scorecard_id, created_at)
+       - Note: acceptance rate was removed in Task 55. `acceptance_rate` was dropped and `majors` added by the migration in Task 52.
+       - applications (id, student_id, college_id, status, deadline_date, days_remaining, submitted_at, created_at, updated_at)
+    2. Add indexes on student_id and college_id.
+    3. Create backend/db/init.js script to run schema.sql.
+    4. Run node backend/db/init.js to initialize tables.
+  - Verification:
+    - psql lists students, colleges, and applications tables.
+    - \d colleges shows the columns and indexes.
 
-  - [x] 3.2 Run the URL check and connection test before `app.listen` in `startServer()`
-    - In `backend/server.js`, wrap startup in `async function startServer()`: run `checkDatabaseUrl(process.env)`; in production a failed check calls `exitWithError(urlCheck.message)` and never listens; outside production log a warning for any failure other than `DATABASE_URL_LOCALHOST` and continue
-    - When `ALLOW_LOCAL_DATABASE_URL=true` in production, warn "ALLOW_LOCAL_DATABASE_URL is set. Do not use it on Render."
-    - Then `await testConnection()`; if it fails in production, `exitWithError('Exiting: the database connection failed in production.')`
-    - Only then call `app.listen(PORT, HOST, ...)`; outside production the server listens whatever the result (3.13)
-    - `exitWithError(message)` writes to stderr and calls `process.exit(1)` in the write callback, so the message reaches Render's log before the process ends
-    - Tested in 3.4 (`tests/startup-health.test.js` cases 5 to 8)
-    - _Bug_Condition: isBugCondition(input) where servesWhileBroken (app.listen before testConnection in production)_
-    - _Expected_Behavior: exitCode = 1 AND acceptedConnections = 0 AND log names the problem without credentials (Property 1)_
-    - _Preservation: production exit on startup failure kept (3.2); development still listens with a down or local database (3.13)_
-    - _Requirements: 1.11, 2.20, 2.22, 3.2, 3.13_
+### Backend API Phase
 
-  - [x] 3.3 Add `pingDatabase(2000)` and `GET /api/ready`, and point Render's health check at it
-    - `backend/db/connection.js`: add `pingDatabase(timeoutMs = 2000)` as `Promise.race([pool.query('SELECT 1').then(() => true), timer(timeoutMs).then(() => false)]).catch(() => false)`, clearing the timer when the query settles
-    - `backend/server.js`: add `GET /api/ready` next to `/api/health`, before the rate limiters; set `Cache-Control: no-store`; 200 `{ success: true, status: 'ready', database: 'ok', timestamp }` or 503 `{ success: false, status: 'Database unavailable', code: 'DATABASE_UNAVAILABLE', database: 'unavailable', timestamp }`; on failure log "Readiness check failed for <describeTarget()>". The response never includes credentials, host, URL or the error message
-    - `/api/health` stays unchanged (3.11)
-    - `render.yaml`: set `healthCheckPath: /api/ready`; keep `DATABASE_URL` `fromDatabase: spooky-planner-db` (`property: connectionString`), `NODE_ENV=production`, `DATABASE_SSL=false`; add the comment "Do not override DATABASE_URL in the dashboard. It must be spooky-planner-db's Internal Database URL."; never set `ALLOW_LOCAL_DATABASE_URL`; no `preDeployCommand` (free plan)
-    - Tested in 3.4 (`tests/startup-health.test.js` cases 8 to 13)
-    - _Bug_Condition: isBugCondition(input) where healthBlind (health check path requested while the database is unreachable)_
-    - _Expected_Behavior: status = 503 AND code = 'DATABASE_UNAVAILABLE' AND elapsedMs <= 3000 AND no credentials in the body (Property 1)_
-    - _Preservation: /api/health JSON and status unchanged while the database is reachable (3.11)_
-    - _Requirements: 1.12, 2.21, 3.11_
+- [x] 4. Express Server Initialization
+  - Description: Set up Express server with CORS, middleware, and basic routing structure.
+  - Steps:
+    1. Update backend/server.js with: load .env variables, enable CORS, JSON body parser, error handling middleware, database connection initialization.
+    2. Create backend/routes/ directory.
+    3. Create backend/controllers/ directory.
+    4. Add basic route registration structure.
+    5. Start server on configurable PORT from .env.
+  - Verification:
+    - Server starts on port 3000.
+    - CORS preflight to /api/colleges returns an Access-Control-Allow-Origin header.
 
-  - [x] 3.4 Update the render-config test and add `tests/startup-health.test.js`
-    - `tests/render-config.test.js`: add `ALLOW_LOCAL_DATABASE_URL=true` to the production server it starts on `127.0.0.1` (TLS front), keep its other assertions, and assert `healthCheckPath: /api/ready` and that `render.yaml` contains no `ALLOW_LOCAL_DATABASE_URL`
-    - `tests/production-hardening.test.js`: add `ALLOW_LOCAL_DATABASE_URL=true` only to the port 3946 production server that uses the local database; assertions unchanged
-    - Create `tests/startup-health.test.js` (ports 3970 to 3979) with the design's cases:
-      1. `checkDatabaseUrl`: unset, `''` and `'   '` → `DATABASE_URL_MISSING`; `'not a url'` → `DATABASE_URL_INVALID`; `postgresql:///spooky_planner` → `DATABASE_URL_NO_HOST`
-      2. Local hosts `localhost`, `LOCALHOST`, `localhost.`, `127.0.0.1`, `[::1]` → `DATABASE_URL_LOCALHOST`; `dpg-abc123-a`, `db.example.com`, `127.0.0.2` → ok
-      3. `ALLOW_LOCAL_DATABASE_URL=true`: a localhost URL is ok, a missing URL is still refused
-      4. Property: 200 random user names and passwords (including `@`, `:` and percent-encoded characters) never appear in a `checkDatabaseUrl` message, and no message contains `://`
-      5. Spawn production with `DATABASE_URL=''`: exit 1 within 5 s, stderr contains "DATABASE_URL is not set", zero accepted connections
-      6. Spawn production with `postgresql://u:secretpw@localhost:5432/x`: exit 1, stderr contains "points at localhost", no `secretpw` in stdout or stderr, zero accepted connections
-      7. Spawn production with `postgresql://u:secretpw@db.invalid:5432/x`: URL check passes, connection test fails, exit 1, zero accepted connections, log contains `Database: db.invalid/x` and no `secretpw`
-      8. Spawn development with `postgres://nobody:none@127.0.0.1:1/none`: listens; `/api/health` 200 unchanged; `/api/ready` 503 with `code: 'DATABASE_UNAVAILABLE'`, `database: 'unavailable'`, `Cache-Control: no-store`, body without `nobody`, `none@`, `postgres://` or `ECONNREFUSED`
-      9. Spawn development against the real `.env` database: `/api/ready` 200 with `{ success: true, status: 'ready', database: 'ok' }`
-      10. Database goes away after a good start: production with `ALLOW_LOCAL_DATABASE_URL=true` through a TCP proxy to the real database; `/api/ready` 200; close the proxy and destroy its sockets; `/api/ready` 503 within 3 s and the server still runs; restart the proxy on the same port; `/api/ready` 200 again
-      11. Timeout edge case: a proxy that accepts but never answers; `/api/ready` returns 503 in under 3 s
-      12. `/api/ready` is not rate limited: with `RATE_LIMIT_MAX=2`, 10 calls never return 429
-      13. Config: `render.yaml` has `healthCheckPath: /api/ready` and no `ALLOW_LOCAL_DATABASE_URL`; `DEPLOY.md` mentions `Internal Database URL`, `NODE_ENV`, `db:migrate`, `Deploy latest commit`, `/api/health` and `/api/ready` (passes once 3.16 is done)
-    - Property (non-production starts): random `DATABASE_URL` values with `NODE_ENV` in {unset, `development`, `test`} never make the pure start decision stop startup (Property 2)
-    - Run `node --test tests/startup-health.test.js tests/render-config.test.js tests/production-hardening.test.js` and report results or the minimal fix proposed
-    - _Bug_Condition: isBugCondition(input) where servesWhileBroken or healthBlind_
-    - _Expected_Behavior: expectedBehavior(result) for misconfiguredProd and healthBlind (Property 1)_
-    - _Preservation: production exit, development start and /api/health envelope unchanged (Property 2)_
-    - _Requirements: 1.11, 1.12, 1.13, 2.20, 2.21, 2.22, 3.2, 3.11, 3.12, 3.13_
+- [x] 5. College Endpoints (CRUD)
+  - Description: Implement GET, POST, DELETE, and PATCH endpoints for college management.
+  - Steps:
+    1. Create backend/controllers/collegeController.js with getAllColleges(studentId), addCollege(studentId, collegeData), deleteCollege(collegeId), and updateCollege(collegeId, updates).
+    2. Create backend/routes/colleges.js with GET /api/colleges?studentId=X, POST /api/colleges, DELETE /api/colleges/:collegeId, and PATCH /api/colleges/:collegeId.
+    3. Add input validation (non-empty college name, valid state).
+    4. Return standardized JSON response format.
+  - Verification:
+    - GET, POST, PATCH, and DELETE work against the database.
 
-  - [x] 3.5 Load env files by `__dirname` and log the database target
-    - Create `backend/config/env.js` with `loadEnv()`: load `path.join(__dirname, '..', '..', '.env')` then `path.join(__dirname, '.env')`, no override, module-level run-once guard, return the absolute paths that existed (never values)
-    - Call `require('./config/env').loadEnv()` as the first statement of `backend/server.js`; call `require('../config/env').loadEnv()` as the first statement of `backend/db/connection.js` (before `new Pool`), `init.js`, `testConnection.js`, `migrate-full-state-names.js`, `migrate-unique-application.js`
-    - `testConnection()` logs `Database: <describeTarget()>` and TLS mode (`off`, `require`, `verify`) before the query, then success or failure; on failure add "Check DATABASE_URL. Env files loaded: <paths or none>."
-    - After a successful connection test in `startServer()`, check the schema (`majors` column, `college_checklist_items` table, no `acceptance_rate`) and log "Database schema is out of date. Run npm run db:migrate." when needed; production exit stays tied to the URL check and the connection test only
-    - Tests in `tests/db-connection-fix.test.js` (at least 5, with edge cases): absolute paths and same files from cwd root, `backend/`, temp; no override of a pre-set `DATABASE_URL`; `connection.js` required after `process.chdir(os.tmpdir())` gives `localhost/spooky_planner`; neither file present returns `[]` without throwing; spawned development server with an unreachable URL logs `Database: 127.0.0.1/x` and "failed" without the password; spawn from `backend/` logs "successful"
-    - Run the tests and report results or the minimal fix proposed
-    - _Bug_Condition: isBugCondition(input) where cwdDependent, or the target is not logged on failure_
-    - _Expected_Behavior: resolveEnv'(cwd = root) = resolveEnv'(cwd = backend), loaded before the pool; startup log shows host/database and result (Property 1)_
-    - _Preservation: pre-set process.env wins; local non-TLS unchanged; production exit unchanged (Property 2)_
-    - _Requirements: 1.2, 1.3, 1.5, 2.2, 2.3, 2.4, 3.1, 3.2_
+- [x] 6. Scorecard API Integration (Lookup)
+  - Description: Integrate U.S. College Scorecard API for college auto-lookup.
+  - Steps:
+    1. Get a free API key from https://api.data.gov.
+    2. Add COLLEGE_SCORECARD_API_KEY to .env.
+    3. Create backend/controllers/lookupController.js.
+    4. Implement searchCollege(collegeName).
+    5. Create backend/routes/lookup.js.
+  - Verification:
+    - GET /api/lookup/college?name=Harvard returns name, state~~, and acceptance_rate~~.
+    - Note: acceptance rate was removed in Task 55. The lookup now returns name, city (location) and state only.
+    - A non-existent college returns a clear error.
 
-  - [x] 3.6 Return 503 `DATABASE_UNAVAILABLE` with a credential-free message
-    - Create `backend/db/errors.js` with `isConnectionError(err)` (codes `ECONNREFUSED`, `ENOTFOUND`, `EAI_AGAIN`, `ETIMEDOUT`, `ECONNRESET`, `EHOSTUNREACH`, `ENETUNREACH`, `57P01`, `57P03`, `3D000`, `28P01`, `28000`; AggregateError whose inner errors all match; pg connect-timeout and "Connection terminated" messages), `class DatabaseUnavailableError` (status 503, code `DATABASE_UNAVAILABLE`, message "The database is unavailable right now", original on `cause`), `wrapError(error, prefix)`, and `sendError(res, error, fallbackStatus, fallbackCode)`
-    - Wrap the exported `query` in `connection.js` and add `connect()` so connection failures become `DatabaseUnavailableError`; `deleteCollege` uses `connect()`
-    - `studentController.js`: log the full error server-side; remove `describeError` from the client message path
-    - Use `wrapError` in every controller catch block and `sendError` in every route file, keeping current statuses and codes for other errors
-    - Frontend: confirm `saveErrorMessage()` produces "Could not add college: The database is unavailable right now. Your details are still here, so you can try again." and the form keeps its data, including majors chips
-    - Tests in `tests/db-unavailable.test.js` (at least 5, with edge cases): `isConnectionError` true for `ECONNREFUSED`, `ENOTFOUND`, `57P03`, `28P01`, AggregateError of two `ECONNREFUSED`; false for `23505`, `22P02`, a validation error; spawned development server with an unreachable URL returns 503 on `POST /api/students` without `secretpw`, `postgresql://`, `ECONNREFUSED`; `GET /api/colleges?studentId=<uuid>` and `POST /api/colleges/<uuid>/checklist` return 503; `/api/health` 200 and `/api/nope` 404 envelope without a database; jsdom 503 save keeps name, state, deadline and majors chips and shows the message above
-    - Run the tests and report results or the minimal fix proposed
-    - _Bug_Condition: isBugCondition(input) where rawDriverError (a database request while the database is unreachable)_
-    - _Expected_Behavior: status 503, code DATABASE_UNAVAILABLE, no password, user, URL or ECONNREFUSED in the body; form data kept (Property 1)_
-    - _Preservation: other errors keep their status and code, e.g. 409 DUPLICATE_COLLEGE; form data kept on any failure (Property 2)_
-    - _Requirements: 1.1, 2.1, 2.5, 3.7, 3.9, 3.11_
+- [x] 7. Application Status Endpoints
+  - Description: Implement endpoints to track application status.
+  - Steps:
+    1. Create backend/controllers/applicationController.js.
+    2. Create backend/routes/applications.js.
+    3. Add a PATCH endpoint for status updates (pending, submitted, accepted, rejected, waitlisted).
+    4. Add validation for valid status values.
+  - Verification:
+    - PATCH with status "submitted" updates the database.
+    - submitted_at is set.
 
-  - [x] 3.7 Back up the database, then add the migration and `npm run db:migrate`
-    - **Back up first**: before running any migration, run `pg_dump` of the local `spooky_planner` database to a file outside the repo (for example the OS temp folder), confirm the file is non-empty, and tell the user its path. Ask the user before running the migration against any database other than local
-    - Update `backend/db/schema.sql` for fresh databases: `majors TEXT[] NOT NULL DEFAULT '{}'` on `colleges`, no `acceptance_rate`, new `college_checklist_items` table (`college_id UUID NOT NULL REFERENCES colleges(id) ON DELETE CASCADE`, `text VARCHAR(200) NOT NULL CHECK (btrim(text) <> '')`, `done BOOLEAN NOT NULL DEFAULT false`, timestamps) and `idx_checklist_college_id`
-    - Create `backend/db/migrate-majors-checklist.js` following `migrate-unique-application.js`: `loadEnv()`, print `describeTarget()`, `--report` mode that changes nothing; save `id, name, acceptance_rate` of rows with a rate to a JSON backup in the OS temp folder; in one transaction add `majors`, create the checklist table and index (`IF NOT EXISTS`), drop `acceptance_rate` (`IF EXISTS`), compare college row counts and roll back on mismatch; safe to run again
-    - Add `"db:migrate": "node backend/db/migrate-majors-checklist.js"` to `package.json`
-    - Tests in `tests/migrate-majors-checklist.test.js` using a throwaway schema `test_migrate_<random>` via `options=-c search_path=...` (at least 5, with edge cases): old tables with three colleges (one with a rate) migrate with `acceptance_rate` gone, `majors` `{}` on every row, row count and other columns unchanged; checklist table has the foreign key with `ON DELETE CASCADE`; second run succeeds and changes nothing; `--report` changes nothing; backup JSON holds the dropped rate; schema dropped in `after()`
-    - Run the tests, then run `npm run db:migrate` on the local database after the backup, and report results
-    - _Bug_Condition: n/a (schema support for requested changes)_
-    - _Expected_Behavior: acceptance_rate dropped without losing other data; majors and checklist storage exist (Property 6, Property 4)_
-    - _Preservation: existing colleges remain with empty majors and checklist; delete removes items (3.8, 3.10)_
-    - _Requirements: 2.6, 2.9, 2.12, 2.17, 3.8, 3.10_
+- [x] 8. Deadline Tracking Endpoints
+  - Description: Implement endpoints to manage deadlines and calculate days remaining.
+  - Steps:
+    1. Create backend/controllers/deadlineController.js.
+    2. Create backend/routes/deadlines.js.
+    3. Add a GET endpoint that returns deadline info with days_remaining.
+    4. Add a PATCH endpoint that updates the deadline date.
+    5. Calculate zombieProgress as a percentage.
+  - Verification:
+    - GET /api/deadlines/<collegeId> returns days_remaining.
+    - Response includes zombie_progress from 0 to 100.
 
-  - [x] 3.8 Majors chip style confirmed with the user
-    - Settled: majors chips look like the existing parchment buttons (same parchment colors, pixel font and button borders). 3.12 applies this style
-    - Also settled in the design: max 20 majors, 100 characters each, case-insensitive dedupe; majors read-only in the detail view; checklist below the status buttons; tombstone keeps the existing submitted checkmark
-    - No open UI questions remain; nothing in this task blocks other tasks
-    - _Requirements: 2.9_
+- [x] 9. Error Handling & CORS Middleware
+  - Description: Add error handling and CORS configuration. Allow only the origins listed in the CORS_ORIGIN environment variable. Return known errors with their own status code. Log each request with the morgan library.
+  - Steps:
+    1. Create backend/middleware/errorHandler.js. Known errors keep their status code. Unknown errors return 500 with a generic message, and the full detail is logged on the server.
+    2. Create backend/middleware/cors.js. Read CORS_ORIGIN from .env as a comma-separated list. Reject origins not in the list.
+    3. Apply the middleware globally in backend/server.js.
+    4. Return all error responses in the format {success, error, code}.
+    5. Add request logging with morgan.
+  - Verification:
+    - Trigger a known error, such as an invalid status, and confirm it returns its own status code with an error field.
+    - Trigger an unknown error and confirm it returns 500 with an error field.
+    - A request from an origin in CORS_ORIGIN gets an Access-Control-Allow-Origin header. A request from any other origin does not.
+    - Each request appears in the server log with method, path, status, and duration.
 
-  - [x] 3.9 Backend majors
-    - Create `backend/utils/majors.js` with `MAX_MAJORS = 20`, `MAX_MAJOR_LENGTH = 100` and `normalizeMajors(value)`: `undefined`/`null` → `[]`; non-array or non-string entry → "Majors must be a list of text"; trim, drop empty, dedupe case-insensitively (`toLocaleLowerCase('en-US')`) keeping the first spelling and order; then an entry over 100 characters → "Each major must be 100 characters or fewer"; more than 20 entries → "You can add up to 20 majors" (limits checked after dedupe)
-    - `collegeController.js`: `COLLEGE_COLUMNS = 'id, student_id, name, state, location, majors, scorecard_id, created_at'` in every `SELECT` and `RETURNING`; `addCollege` stores `normalizeMajors(majors)`; `PATCH` ignores `majors` (read-only in the detail view)
-    - `routes/colleges.js`: `POST` reads `studentId, name, state, location, majors, scorecardId`; majors validation errors return 400 `ADD_ERROR`
-    - Tests in `tests/majors.test.js` (backend part, at least 5 with edge cases): `[' Biology ', 'biology', 'BIOLOGY', 'Chemistry']` → `['Biology', 'Chemistry']`; `undefined`, `[]`, `['', '   ']` → `[]`; `'Biology'` and `[1]` throw; 21 distinct entries and a 101-character entry throw while exactly 20 and 100 pass, and 25 entries that dedupe to 20 pass; live on port 3924 `POST` with majors returns and `GET` reloads the normalized array, a college without `majors` returns `[]`, and 21 majors → 400 `ADD_ERROR` with no college saved
-    - **Property 3: Majors** - random string lists satisfy the normalization rules (seeded loop, 200 cases)
-    - Run the tests and report results or the minimal fix proposed
-    - _Expected_Behavior: saved majors equal the trimmed, non-empty, case-insensitively deduped input in order (Property 3)_
-    - _Preservation: duplicate rejection, state normalization and deadlines unchanged (Property 2)_
-    - _Requirements: 2.9, 2.10, 3.6, 3.7, 3.10_
+### Frontend Setup Phase
 
-  - [x] 3.10 Checklist CRUD API
-    - Create `backend/controllers/checklistController.js` and `backend/routes/checklist.js` (`express.Router({ mergeParams: true })`), mounted at `/api/colleges/:collegeId/checklist` in `server.js` before `/api/colleges`
-    - `GET` (200, ordered by `created_at, id`), `POST { text }` (201; 400 `CHECKLIST_TEXT_REQUIRED` "Enter text for the checklist item.", 400 `CHECKLIST_TEXT_TOO_LONG` over 200, 400 `CHECKLIST_LIMIT` over 50 items), `PATCH /:itemId { done }` (200; 400 `INVALID_DONE`), `DELETE /:itemId` (200, deleted item); 400 `INVALID_ID` for non-UUIDs, 404 `COLLEGE_NOT_FOUND`, 404 `CHECKLIST_ITEM_NOT_FOUND` (including items of another college); every query filters by both `college_id` and `id`; all routes use `sendError`
-    - `deleteCollege` also deletes the college's checklist items in its transaction
-    - Tests in `tests/checklist.test.js` (API part, live on port 3925, at least 5 with edge cases): POST then GET shows `done: false`, PATCH `true` then `false` round trips; `''`, `'   '`, missing `text` → 400 with nothing stored, 201 characters → 400, exactly 200 → 201; college A's item cannot be patched or deleted through college B's path and B's list stays empty; invalid UUIDs → 400, unknown college → 404, `done: "yes"` → 400; deleting the college leaves 0 items
-    - **Property 4: Checklist** - a random sequence of 30 add, toggle and remove operations over two colleges matches an in-memory model after each step and after a reload
-    - Run the tests and report results or the minimal fix proposed
-    - _Expected_Behavior: per-college persistence and isolation, empty text rejected (Property 4)_
-    - _Preservation: delete still removes the college and its application (3.8)_
-    - _Requirements: 2.12, 2.13, 2.14, 3.8_
+- [x] 10. HTML Structure & Layout
+  - Description: Create base HTML file with layout sections.
+  - Steps:
+    1. Create frontend/index.html.
+    2. Add semantic HTML5 structure.
+    3. Include header, graveyard container with Add College and Deadline Tracker tombstones, the add-college dialog, the detail dialog, and a separate deadlines.html page.
+    4. Add script and link tags for CSS and JS.
+  - Verification:
+    - frontend/index.html opens in a browser with all sections visible and no console errors.
+    - The page title shows "Spooky College Planner."
 
-  - [x] 3.11 Remove acceptance rate from the backend
-    - `lookupController.js`: remove `latest.admissions.admission_rate` from `fields` and `acceptanceRate` from `formatCollege`
-    - `collegeController.js`: never read `acceptanceRate` or `acceptance_rate`; drop `acceptance_rate` from `UPDATE`
-    - Tests in `tests/acceptance-rate-removal.test.js` (backend part, at least 5 with edge cases across 3.11 and 3.15): static scan of `backend/` (except the migration and its test) finds no `acceptance` or `admission_rate`; `formatCollege` has no `acceptanceRate` and `fields` has no admission rate; live on port 3926 `POST` with `acceptanceRate: 42` and `acceptance_rate: 'abc'` succeeds as if absent and the response and `GET` have no rate key; `PATCH` with only `acceptanceRate` changes nothing and returns no rate
-    - **Property 6: Acceptance rate** - random college bodies with and without rate fields produce identical responses apart from ids and timestamps
-    - Run the tests and report results or the minimal fix proposed
-    - _Expected_Behavior: no rate stored or returned (Property 6)_
-    - _Preservation: lookup still autofills name, city and state (3.4)_
-    - _Requirements: 2.16, 2.18, 3.4_
+- [x] 11. Base CSS & Spooky Theme Styling
+  - Description: Create main CSS with spooky aesthetic.
+  - Steps:
+    1. Create frontend/css/style.css.
+    2. Define color variables: dark purple header with orange highlights, grass green graveyard ground, muted gray-green stone tones, and a white outline for text on dark backgrounds.
+    3. Style body, header, grass graveyard, form, modal, detailed tombstones in rounded, pointed, cross, slab, and arched shapes, and a detailed moon with craters and a glow.
+    4. Use flexbox for layout.
+    5. Add a single responsive breakpoint at 768px.
+  - Verification:
+    - The page has a dark theme.
+    - The graveyard scrolls horizontally.
+    - The layout is responsive on a mobile view.
 
-  - [x] 3.12 Majors chips in the Add College form and read-only majors in the detail view
-    - Style chips like the existing parchment buttons (confirmed in 3.8)
-    - `frontend/index.html`: after State add label "Intended majors", `#college-majors-input` (no `maxlength`), `#college-majors-add` ("Add"), `#college-majors-list` (`role="list"`), `#college-majors-message` (`role="status"`), hint "Press Enter or Add after each major. Up to 20."; in the detail dialog add `<dt>Majors</dt><dd id="detail-majors">`
-    - Create `frontend/js/ui/majors.js` with `normalizeMajor`, `addMajor`, `initMajorsInput`, `getMajors`, `clearMajors` (same rules as the backend; over 100 characters shows "Each major must be 100 characters or fewer." and a 21st major shows "You can add up to 20 majors.", both keeping the text in the input; Enter calls `preventDefault()` so it never submits; chips use `textContent`; remove button `aria-label="Remove <major>"`; removing a chip clears the limit message)
-    - `form.js`: `getFormData()` adds `majors` and includes text still typed in the input (a limit violation stops the submit and shows the majors message); `resetForm()` clears chips only after a successful save
-    - `modal.js`: show majors joined with ", ", or "None added" when empty; `app.js` sends `majors: data.majors`
-    - `style.css`: chip styles matching the existing parchment buttons (parchment colors, pixel font, button borders), as confirmed in 3.8
-    - Tests in `tests/majors.test.js` (frontend part, at least 5 with edge cases): Enter adds a chip without submitting; Add button adds a chip; empty and case-insensitive duplicate entries add nothing; with 20 chips the 21st shows the limit message and keeps the text; a 101-character major shows the length message and adds nothing; remove removes only that chip; detail view shows "Biology, Chemistry" and "None added"; `<b>` in a major renders as text; frontend and backend normalizers give the same output or the same error for random lists (Property 3)
-    - Run the tests and report results or the minimal fix proposed
-    - _Expected_Behavior: majors shown as removable chips, saved, and shown read-only in the detail view (Property 3)_
-    - _Preservation: failed save keeps chips and other form data (3.9)_
-    - _Requirements: 2.9, 2.10, 2.11, 3.9_
+- [x] 12. CSS Animations (Zombie, Cards, Transitions)
+  - Description: Create CSS keyframe animations for the zombie walk, tombstone reveal, zombie defeat with a dirt burst, and modal fade-in, disabled under reduced motion.
+  - Steps:
+    1. Create frontend/css/animations.css.
+    2. Define zombieWalk (looping walk), cardReveal (tombstone rises from the grass), zombieDefeat (zombie falls backward, with dirt particles), and modalFadeIn.
+    3. Use CSS transforms for performance.
+    4. Set durations (zombie 0.5s, card 0.3s). Add a prefers-reduced-motion media query that disables all animations.
+  - Verification:
+    - Animations play smoothly with no stutter.
 
-  - [x] 3.13 Checklist UI in the detail view
-    - `index.html`: "Supplemental checklist" section directly below the status buttons with `#detail-checklist-items`, `#detail-checklist-form`, `#detail-checklist-input`, Add button, `#detail-checklist-message` (`role="status"`); nothing added to the Add College form
-    - `client.js`: `getChecklist`, `addChecklistItem`, `updateChecklistItem`, `deleteChecklistItem`
-    - `modal.js`: handlers `onChecklistLoad`, `onChecklistAdd`, `onChecklistToggle`, `onChecklistRemove`; "Loading checklist..." on open and render only if the same college is still shown; empty text shows "Enter text for the checklist item." with no request; on add success append and clear input, on failure keep the text and show the error; disable the checkbox while saving and restore it on failure; remove the row only after the server confirms; item text via `textContent`, each checkbox labelled
-    - `app.js`: wire handlers to the client functions; `style.css`: checklist row styles with the existing parchment colors, pixel font and button borders
-    - Tests in `tests/checklist.test.js` (jsdom part, at least 5 with edge cases): the checklist section comes directly after the status buttons in document order; loads and renders items; add clears the input; empty text shows the message without a request; failed toggle restores the checkbox; a late response for a previously opened college does not render into the current one; the Add College form has no checklist elements; item text with HTML renders as text
-    - Run the tests and report results or the minimal fix proposed
-    - _Expected_Behavior: checklist managed only in the detail view, below the status buttons, and persisted per college (Property 4)_
-    - _Preservation: status buttons and deadline update in the detail view unchanged (3.5)_
-    - _Requirements: 2.12, 2.13, 2.14, 3.5_
+### Frontend Components Phase
 
-  - [x] 3.14 Tombstone shows only the college name and the submitted checkmark
-    - `frontend/js/ui/tombstone.js`: keep only the name as text, plus the decorative fog and the existing submitted checkmark; remove any progress message; add a comment stating the rule (name plus submitted checkmark only) so majors and checklist data never reach the card
-    - Extend `tests/tombstone.test.js` (at least 5 with edge cases): a college with majors, checklist data and a legacy `acceptance_rate` shows only the name; blank and whitespace names show "Unnamed college"; `<img src=x>` in a name renders as text with no `img` element; a submitted college shows the name plus the checkmark and no other text; an unsubmitted college has no checkmark
-    - **Property 5: Tombstone** - 200 random records give `textContent === getTombstoneName(record)`, with the checkmark only when submitted
-    - Run the tests and report results or the minimal fix proposed
-    - _Expected_Behavior: tombstone text equals the trimmed name or "Unnamed college"; the only other element is the submitted checkmark (Property 5)_
-    - _Preservation: existing tombstone tests pass_
-    - _Requirements: 2.15_
+- [x] 13. Graveyard Container & Tombstone Cards
+  - Description: Implement JavaScript to render tombstone cards.
+  - Steps:
+    1. Create frontend/js/ui/tombstone.js with createTombstoneCard(collegeData).
+    2. Create frontend/js/ui/graveyard.js with renderTombstones(), addTombstone(), and removeTombstone().
+    3. Add event listeners for click and delete.
+  - Verification:
+    - Tombstone cards render, scroll horizontally, open the detail modal on click, and delete on the delete button.
 
-  - [x] 3.15 Remove acceptance rate from the frontend and tests
-    - `index.html`: remove the rate field from the Add College form and the rate `dt/dd` from the detail dialog
-    - `form.js`: remove `acceptanceRate` from `IDS`, `MESSAGES.RATE_RANGE`, `autoFillForm`, `completeMissingInfo`, `getFormData`, `validateFormData`
-    - `missing-info.js`: remove the `acceptanceRate` attribute and `MISSING_MESSAGES.RATE` (dialog covers location and state only)
-    - `modal.js`: remove `formatAcceptanceRate` and its display; `client.js`: update doc comments; `style.css`: remove `#college-acceptance-rate` and `#detail-acceptance-rate` selectors
-    - Update existing tests that reference acceptance rate (for example `form.test.js`, `missing-info.test.js`, `modal.test.js`, `college-lookup.test.js`, `add-college.test.js`, `e2e-flow.test.js`) to drop rate fields without weakening other assertions
-    - Tests in `tests/acceptance-rate-removal.test.js` (frontend part): static scan of `frontend/` finds no `acceptance` or `admission_rate`; jsdom form, missing-info dialog and detail view have no rate input or label; `getFormData()` has no `acceptanceRate`; lookup autofill still fills name, location and state
-    - Run the tests and report results or the minimal fix proposed
-    - _Expected_Behavior: no form field, prompt or detail view shows a rate (Property 6)_
-    - _Preservation: lookup autofill of name, city and state; missing-info for location and state (3.4)_
-    - _Requirements: 2.16, 3.4, 3.12_
+- [x] 14. Detail View Modal Component
+  - Description: Create modal popup for college details.
+  - Steps:
+    1. Create frontend/js/ui/modal.js with openDetailModal() and closeDetailModal().
+    2. Display name, location, state, ~~acceptance rate,~~ and deadline info. (Note: acceptance rate was removed in Task 55; the detail view now also shows majors and the supplemental checklist, Tasks 53 and 54.)
+    3. Add application status buttons.
+    4. Handle close events from the close button, backdrop click, and Escape key.
+  - Verification:
+    - The modal opens on tombstone click, shows the correct details, and closes by all three methods.
 
-  - [x] 3.16 Update DEPLOY.md and `.env.example` with the Render manual steps
-    - `DEPLOY.md` Section 2 Option B: health check path `/api/ready`
-    - Section 3 table: `DATABASE_URL` note "Must be the Internal Database URL of `spooky-planner-db`. In production the server refuses to start when it is unset or points at `localhost`, `127.0.0.1` or `::1`."; add `ALLOW_LOCAL_DATABASE_URL` as "(never set on Render; tests only)"
-    - Section 4: run `npm run db:init` and then `npm run db:migrate`
-    - Section 5: check `/api/health` (200, `"status": "Server is running"`, `"environment": "production"`) and `/api/ready` (200, `"database": "ok"`); explain that a deploy that exits at start shows the reason as the last log line
-    - Smoke test: replace "location and acceptance rate" with "location and state"; add "add two majors, reload, open the detail view and see both majors" and "add a checklist item below the status buttons, check it, reload, and see it still checked"
-    - New section "Fix the ECONNREFUSED error on Render (manual steps)", marked as user steps that need the user's Render account and that the agent does not perform:
-      1. Open `spooky-planner-db`, then Info or Connect, and find the Internal Database URL. Do not paste it into chat, issues or commits
-      2. Open the web service `spooky-college-planner`, then Environment, and check the `DATABASE_URL` host: it must be Render's internal hostname for the database, not `localhost`, `127.0.0.1` or `::1`. For a Blueprint service, `DATABASE_URL` must show as linked to `spooky-planner-db`; remove any manual override and run Blueprint sync. For a hand-made service, set `DATABASE_URL` to the Internal Database URL
-      3. On the same page, confirm `NODE_ENV=production` and `DATABASE_SSL=false`
-      4. Settings: confirm Health Check Path is `/api/ready` (set by hand for a hand-made service)
-      5. Run `npm run db:migrate` (after `npm run db:init` on a new database): Pre-Deploy Command or Shell on a paid instance type; on the free plan, from the user's machine with the External Database URL and `DATABASE_SSL=true` using the PowerShell block from design section D, removing the variables afterwards. Run it before or as part of the redeploy, because the new code reads the `majors` column
-      6. Manual Deploy, then "Deploy latest commit"; in Events check the deployed commit matches `git log -1 --format=%h`
-      7. In Logs, expect `Database: <internal host>/spooky_planner` and "Database connection successful"; on "DATABASE_URL is not set" or "DATABASE_URL points at localhost", go back to step 2
-      8. Open `https://<your-service>.onrender.com/api/health` (200, `"environment": "production"`) and `/api/ready` (200, `"database": "ok"`), then add a college on the site
-    - New section "Local development against the Render database": External URL in root `.env` with `DATABASE_SSL=true`; switch back by restoring the localhost URL
-    - `backend/config/.env.example`: comments for both setups (local `DATABASE_SSL=false`; Render External URL `DATABASE_SSL=true`), a note that production refuses a local `DATABASE_URL`, and `ALLOW_LOCAL_DATABASE_URL` documented as tests only (commented out)
-    - Do not perform any Render-account step; they are manual steps for the user
-    - Extend `tests/env-config.test.js` (at least 5 with edge cases): `DEPLOY.md` lists the manual steps including the Environment-tab host check, `NODE_ENV=production`, `/api/ready`, `db:migrate`, `DATABASE_SSL=true` and "Deploy latest commit"; the smoke test has no acceptance rate; `.env.example` documents both setups, comments out `ALLOW_LOCAL_DATABASE_URL` and holds no real password; `package.json` has `db:migrate`
-    - Run the tests (including `tests/startup-health.test.js` case 13) and report results or the minimal fix proposed
-    - _Expected_Behavior: documented, verified path to the Render database (Property 1)_
-    - _Preservation: local non-TLS development keeps working (3.1)_
-    - _Requirements: 2.6, 2.7, 2.8, 3.1_
+- [x] 15. Deadline Tracker Component
+  - Description: Create a Plants vs. Zombies-style lane tracker on the separate deadlines.html page, with one lane per college, a detailed zombie, a sunflower end marker, a days-remaining label, and a Mark as completed button per lane.
+  - Steps:
+    1. Create frontend/js/ui/deadline-tracker.js.
+    2. Implement initDeadlineTracker().
+    3. Implement updateZombiePosition() with the position calculation.
+    4. Display one lane per college with a detailed CSS zombie, a sunflower end marker showing the college name, and days remaining between them.
+    5. Add smooth transitions. Add a Mark as completed button per lane that plays a zombie death animation, replaces the zombie with a tombstone dated with the completion date, and calls apiClient.updateApplicationStatus() with submitted. When days remaining reaches 0, replace the sunflower with a tombstone that reads "deadline has passed."
+  - Verification:
+    - Each college has its own lane. The zombie position matches days remaining. Mark as completed plays the death animation and leaves a dated tombstone. A deadline at 0 days shows "deadline has passed."
 
-  - [x] 3.17 Update root documentation and steering
-    - Root `requirements.md`: detail view lists location, state, majors, deadline and checklist; lookup fills location and state; add a section for majors chips (20 majors, 100 characters, case-insensitive dedupe) and the supplemental checklist below the status buttons; tombstones show only the name and the submitted checkmark; no acceptance rate
-    - Root `design.md`: components, checklist endpoints, `/api/ready` and majors on `POST /api/colleges`, lookup fields, schema (`majors TEXT[]`, `college_checklist_items`, no `acceptance_rate`), index, env loading by absolute path and the production startup checks, migration step, `DATABASE_UNAVAILABLE` error code
-    - Root `tasks.md`: new section for this spec; strike acceptance rate from earlier acceptance criteria with a note
-    - `.kiro/steering/tech-stack.md`: Scorecard used for location and state; schema focus adds majors and checklist items
-    - Verify with a scan that none of these files still describes acceptance rate as a current feature
-    - _Requirements: 2.19_
+- [x] 16. Auto-Fill College Form
+  - Description: Create the add-college form, shown inside the add-college dialog, with college search and auto-fill.
+  - Steps:
+    1. Create frontend/js/ui/form.js.
+    2. Implement initForm(), setupSearchInput(), and handleSearch().
+    3. Implement autoFillForm(), getFormData(), and resetForm().
+    4. Add autocomplete with suggestions.
+    5. Show a loading spinner and error messages.
+  - Verification:
+    - Typing a college name shows suggestions. Selecting one fills the form. A fake college shows an error. The deadline date picker works. The form resets after a successful submit.
 
-  - [x] 3.18 Verify bug condition exploration test now passes
-    - **Property 1: Expected Behavior** - Misconfigured deploys fail visibly and database outages are reported safely
-    - **IMPORTANT**: Re-run the SAME test from task 1 - do NOT write a new test
-    - The test from task 1 encodes the expected behavior
-    - When this test passes, it confirms the expected behavior is satisfied
-    - Run `node --test tests/db-bug-condition.test.js`
-    - **EXPECTED OUTCOME**: Test PASSES (confirms bug is fixed)
-    - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.20, 2.21, 2.22_
+### Frontend API Integration Phase
 
-  - [x] 3.19 Verify preservation tests still pass
-    - **Property 2: Preservation** - Non-buggy starts and requests are unchanged
-    - **IMPORTANT**: Re-run the SAME tests from task 2 - do NOT write new tests
-    - Run `node --test tests/db-preservation.test.js` and the existing suites recorded in task 2
-    - **EXPECTED OUTCOME**: Tests PASS (confirms no regressions)
-    - Confirm all tests still pass after fix (no regressions)
-    - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 3.11, 3.12, 3.13_
+- [x] 17. API Client Setup (Fetch Wrapper)
+  - Description: Create fetch wrapper for API communication.
+  - Steps:
+    1. Create frontend/js/api/client.js.
+    2. Implement apiClient with GET, POST, PATCH, and DELETE methods.
+    3. Add a 5-second timeout.
+    4. Export wrapper functions for all endpoints.
+    5. Handle errors gracefully.
+  - Verification:
+    - apiClient.get('/api/colleges?studentId=test') resolves with data. Errors are handled.
 
-- [-] 4. Checkpoint - Ensure all tests pass
-  - Run the full suite with `npm test` (and `E2E_LIVE=1` for `e2e-flow` against the local server on port 3927)
-  - Run the integration flows from the design: add a college with two majors and a deadline, reload, open the detail view, check the checklist sits below the status buttons, add two checklist items, check one, reload, verify, delete the college, verify items are gone; production start through a local proxy logs the URL check, `Database: 127.0.0.1/spooky_planner`, "connection successful" and "Server running" in that order, and `/api/ready` is 200 on the first accepted request
-  - Compare the student row count with the count recorded in task 2; they must be equal (tests clean up their students)
-  - Report to the user: pass/fail per feature with case counts, any failure with the minimal fix proposed, the backup file paths from 3.7, the Render manual steps still pending in `DEPLOY.md` (including the `DATABASE_URL` host check in the Environment tab), and confirmation that the majors chips use the parchment-button style settled in 3.8
-  - Ensure all tests pass, ask the user if questions arise.
+- [x] 18. College Lookup & Form Auto-Fill Logic
+  - Description: Implement search-as-you-type college lookup.
+  - Steps:
+    1. Add a 300ms debounce to the college name input.
+    2. Call apiClient.lookupCollege() on search.
+    3. Display a suggestions dropdown.
+    4. Auto-fill form fields on suggestion click.
+    5. Show loading and error states.
+  - Verification:
+    - "Harvard" shows suggestions after 300ms. An invalid name shows "College not found."
 
+- [x] 19. Add College to Graveyard Logic
+  - Description: Connect form submission to graveyard.
+  - Steps:
+    1. On form submit, collect the data.
+    2. Validate required fields.
+    3. Call apiClient.addCollege().
+    4. On success, add the tombstone, reset the form, and show a success message.
+    5. On error, show the error and keep the data for retry.
+  - Verification:
+    - A submitted college appears as a tombstone with the card reveal animation, and the tombstone persists after page refresh.
+
+- [x] 20. Update Deadline & Zombie Animation
+  - Description: Connect deadline updates to zombie animation.
+  - Steps:
+    1. Create frontend/js/app.js (main controller).
+    2. Initialize all components on page load.
+    3. Load all colleges and deadlines.
+    4. On deadline change in the modal, call updateDeadline().
+    5. Fetch fresh deadline info and animate the zombie.
+  - Verification:
+    - A deadline change moves the zombie to the new position, and the position persists after refresh.
+
+- [x] 21. Mark Application as Submitted
+  - Description: Implement submission with completion animation.
+  - Steps:
+    1. Click the Submitted button in the modal.
+    2. Call apiClient.updateApplicationStatus().
+    3. Play the zombie defeat animation.
+    4. Update the tombstone with a checkmark or styling.
+    5. Update the modal to show submitted status.
+  - Verification:
+    - The defeat animation plays, the tombstone shows a checkmark, and the submitted status persists after refresh.
+
+## Testing & Polish
+
+- [x] 22. End-to-End Flow Testing
+  - Description: Test complete workflow from start to finish.
+  - Steps:
+    1. Add 3 colleges with different deadlines.
+    2. View details, update deadlines, and mark one as submitted.
+    3. Refresh the page and verify persistence.
+    4. Test a very soon deadline and a far future deadline.
+    5. Check browser DevTools for network requests, console errors, and performance.
+  - Verification:
+    - All 3 colleges display correctly, zombie positions match deadlines, the submitted college shows the defeat animation, and no network or console errors appear.
+
+- [x] 23. Error Handling & Edge Cases
+  - Description: Test error scenarios and recovery.
+  - Steps:
+    1. Test a non-existent college and missing required fields.
+    2. Test a deadline in the past and a duplicate college.
+    3. Test network errors and API timeouts.
+    4. Verify error messages are helpful.
+    5. Verify form data is kept after a validation error.
+  - Verification:
+    - Each error shows an appropriate message, no unhandled exceptions occur, retry works, and form data is preserved.
+
+- [x] 24. Performance & Cleanup
+  - Description: Optimize performance and clean up code.
+  - Steps:
+    1. Use CSS transforms for animations.
+    2. Debounce the search input.
+    3. Lazy load modals.
+    4. Remove console.log statements.
+    5. Add JSDoc comments.
+    6. Test on multiple browsers and mobile.
+  - Verification:
+    - Lighthouse score above 80, no layout shifts, responsive at 375px width, and works in Chrome, Firefox, and Safari.
+
+## Follow-up Fixes
+
+- [x] 25. Local Date Parsing
+  - Description: Parse YYYY-MM-DD deadline strings as local midnight so a deadline of today is not rejected in time zones behind UTC.
+  - Steps:
+    1. Create backend/utils/dates.js with a local-date parser.
+    2. Use it in deadlineController.updateDeadline and the days-remaining calculation.
+    3. Check applicationController and other controllers for the same UTC parsing.
+  - Verification:
+    - tests/e2e-flow.test.js "a deadline of today gives 0 days" passes.
+
+- [x] 26. Reject Past Dates
+  - Description: Reject past deadlines everywhere. A deadline of today stays allowed.
+  - Steps:
+    1. Reject past or malformed dates in POST /api/applications and PATCH deadline with a 400 in the standard error envelope.
+    2. Keep the add-college form and the detail modal rejecting past dates.
+  - Verification:
+    - Past dates return 400 from both endpoints. Today is accepted.
+
+- [x] 27. Env Password Alignment & Log Redaction
+  - Description: Use the root .env database password in every env file and stop logging the password.
+  - Steps:
+    1. Copy the password from the root .env into backend/config/.env without printing it.
+    2. Keep a placeholder password in backend/config/.env.example.
+    3. Change backend/db/connection.js and backend/db/testConnection.js to log only the host and database name.
+  - Verification:
+    - Both real env files connect. No log line contains the password.
+
+- [x] 28. Missing Lookup Data Dialog
+  - Description: When a looked-up college lacks attributes, show a dialog that lists every missing attribute with an input for each.
+  - Steps:
+    1. Fix lookupController so a missing ~~acceptance rate~~ attribute returns null, not "NaN".
+    2. Add a parchment dialog that lists all missing attributes (location, state~~, acceptance rate~~) with one input each.
+    3. Validate the entries (~~rate 0 to 100,~~ valid state, location length) and copy them into the add-college form on Continue.
+    4. Add a Skip button. Show no dialog when nothing is missing.
+  - Verification:
+    - A college with no ~~acceptance rate~~ location or state opens the dialog. The entered values appear in the form.
+  - Note: acceptance rate was removed in Task 55. The dialog now covers location and state only.
+
+- [x] 29. Full State Names
+  - Description: Store and show full state names instead of two-letter codes.
+  - Steps:
+    1. Create backend/utils/states.js mapping the 50 states, DC, and the territories to full names.
+    2. Widen colleges.state to VARCHAR(50) in schema.sql and migrate the live database, converting existing rows.
+    3. Accept a code or a full name in the backend, store the full name, and return 400 for anything else.
+    4. Show full names in the form and detail modal.
+  - Verification:
+    - A college with state "Massachusetts" saves, and an existing two-letter row shows its full name.
+
+- [x] 30. Zombie Movement With Transform
+  - Description: Move the lane zombie with transform instead of left.
+  - Steps:
+    1. Add a rail wrapper in deadline-tracker.js and move it with translateX. Keep the position formula.
+    2. Update the tests that read style.left.
+    3. Keep the reduced-motion behavior.
+  - Verification:
+    - The zombie has no inline left. Its position matches the days remaining.
+
+- [x] 31. Persistent College Delete
+  - Description: Make a deleted college stay deleted after a refresh.
+  - Steps:
+    1. Call DELETE /api/colleges/:collegeId from the delete button and remove the card only after the server confirms.
+    2. On failure keep the card and show an error.
+    3. Delete the college's application in the same transaction and clear its deadline cache and lane.
+  - Verification:
+    - A deleted college does not return after a reload and has no lane on deadlines.html.
+
+- [x] 32. Prevent Duplicate Applications
+  - Description: Stop the API from creating a second application row for the same college.
+  - Steps:
+    1. Check the live database for existing duplicate applications per college. Report them, and keep the newest row for each college.
+    2. Add a unique index on applications.college_id in schema.sql and in the live database.
+    3. Return 409 with code DUPLICATE_APPLICATION from POST /api/applications when one already exists, in the standard error envelope.
+    4. Make the frontend treat a 409 as "application exists" and update the existing one. This also covers the case where a database error is read as a 404.
+    5. Convert the todo test in tests/error-handling-backend.test.js into a passing test.
+  - Verification:
+    - A second POST for the same college returns 409 and the table holds one row. The full test suite passes with the backend running and E2E_LIVE=1.
+
+## Deployment (Render, single host)
+
+- [x] 33. Serve Frontend From Express
+  - Description: Serve the frontend from the backend so one Render web service hosts the whole app, and make the API base URL relative.
+  - Steps:
+    1. Serve frontend/ as static files from backend/server.js, after the /api routes are registered, with index.html at / and deadlines.html at /deadlines.html.
+    2. Change DEFAULT_BASE_URL in frontend/js/api/client.js to a relative base (empty string) so requests go to /api on the same origin. Keep the SPOOKY_API_BASE_URL override.
+    3. Keep unknown /api routes returning the JSON 404 envelope.
+    4. Update CORS so same-origin requests work without CORS_ORIGIN, and CORS_ORIGIN still applies to listed origins.
+    5. Update tests that assume the localhost:3000 default.
+  - Verification:
+    - With only the backend running on port 3000, opening http://localhost:3000/ loads the graveyard, adds a college, and survives a refresh. /deadlines.html loads. Unknown /api paths return JSON 404.
+
+- [x] 34. Production Hardening
+  - Description: Add basic security and reproducibility for a public deploy.
+  - Steps:
+    1. Add helmet with a content security policy that allows the app's own scripts and styles. Check the pages for CSP errors in headless Chrome.
+    2. Add express-rate-limit: a general limit on /api, and tighter limits on /api/lookup and POST /api/students. Return the standard error envelope with code RATE_LIMITED.
+    3. Set trust proxy for Render so rate limiting uses the client IP.
+    4. Remove package-lock.json from .gitignore and make sure it is up to date. Add an engines field to package.json for a pinned Node version.
+    5. In production (NODE_ENV=production), exit with a non-zero code if the database connection test fails at startup. In development keep the current log-and-continue behavior.
+    6. Listen on process.env.PORT and bind 0.0.0.0.
+  - Verification:
+    - Security headers are present, no CSP errors in the browser, a burst of lookup requests returns 429 in the error envelope, and the full test suite passes.
+
+- [x] 35. Render Deployment Config & Docs
+  - Description: Add the files and steps needed to deploy to Render with a hosted PostgreSQL database.
+  - Steps:
+    1. Add render.yaml with a Node web service (build npm ci, start npm start, health check path /api/health, changed to /api/ready in Task 51) and a PostgreSQL database, with DATABASE_URL taken from the database and secrets (COLLEGE_SCORECARD_API_KEY) marked sync: false.
+    2. Make backend/db/connection.js accept an SSL setting for hosted databases (for example DATABASE_SSL=true or ssl when NODE_ENV=production), without breaking local use.
+    3. Verify backend/db/init.js plus schema.sql alone creates the current schema (full state names VARCHAR(50), unique index on applications.college_id) on an empty database. Use a temporary scratch database and drop it afterwards.
+    4. Update backend/config/.env.example with every variable the app reads.
+    5. Add DEPLOY.md with step-by-step Render instructions: create the repo, create the database and service, set environment variables, run init.js once, check /api/health, and a post-deploy smoke test checklist. Note that the free database may expire.
+  - Verification:
+    - init.js creates the full schema on an empty database. The server starts with NODE_ENV=production against a database with SSL settings configured. DEPLOY.md steps are complete and match render.yaml.
+
+## UI Polish
+
+Refer to requirements.md section 3.5 and design.md section 3.4. Every task keeps the single 768px breakpoint, animates only transform and opacity, and disables new motion under prefers-reduced-motion.
+
+- [x] 36. Fonts & Embossed Typography
+  - Description: Switch to Fraunces for headers and larger text and Plus Jakarta Sans for body and smaller text, and give display text an embossed look.
+  - Steps:
+    1. Add woff2 files for both fonts under frontend/fonts/ (self-hosted, so the content security policy stays unchanged) and declare them with @font-face and font-display: swap.
+    2. Replace --font-display with Fraunces plus a serif fallback, add --font-body with Plus Jakarta Sans plus a sans-serif fallback, and set body text to --font-body.
+    3. Add --text-emboss and --text-emboss-parchment (layered text-shadow, keeping the white outline on dark backgrounds) and apply them to the page title, headings, tombstone names and dialog titles.
+    4. Update tests that assume the Georgia font stack.
+  - Verification:
+    - Headings render in Fraunces and paragraphs in Plus Jakarta Sans on both pages. Embossed text stays legible on the header, tombstones and dialogs. No CSP errors in the browser console.
+
+- [x] 37. Parallax Night Scenery
+  - Description: Add a multi-layer parallax background with a glowing moon, faint clouds, hills, and twisted trees with graveyard silhouettes.
+  - Steps:
+    1. Add a fixed .scenery container on both pages behind the content (pointer-events: none, aria-hidden) with layers for moon, clouds, hills and trees/graveyard, each drawn as SVG.
+    2. Move the existing moon into the moon layer, keeping its craters and glow.
+    3. Create frontend/js/ui/parallax.js that moves each layer by its own speed factor on scroll, using a passive listener and requestAnimationFrame. Do nothing under reduced motion.
+    4. Check that the layers do not block clicks, hide tombstones, or lower text contrast.
+  - Verification:
+    - Scrolling moves distant layers slower than near layers. Tombstones, the form and dialogs stay clickable and legible. With reduced motion on, the layers stay still.
+
+- [x] 38. Wobbly Stones
+  - Description: Tilt a tombstone card 1 to 2 degrees with a subtle earth-rumble motion on hover.
+  - Steps:
+    1. Add a stoneRumble keyframe to animations.css (rotation within 2 degrees, small translateY jolts, about 0.4s, transform-origin at the bottom center).
+    2. Play it on .tombstone:hover and :focus-visible, and on a touch tap through wobble.js, and make the card settle back afterwards.
+    3. Make sure it does not conflict with the cardReveal and delete animations or move neighboring cards.
+  - Verification:
+    - Hovering a card tilts it by no more than 2 degrees and then settles. Clicking and deleting still work. Nothing animates under reduced motion.
+
+- [x] 39. Victorian Gate Dividers
+  - Description: Style every horizontal rule as a custom SVG border inspired by Victorian cemetery gates. The pages have no <hr> today, so this is saved for future <hr> elements and none are added.
+  - Steps:
+    1. Design the SVG (thin vertical bars, spearhead tips, delicate scrollwork) in #2E323E, as a unit that repeats sideways without a seam.
+    2. Add a global hr rule that uses it as a repeat-x background with no default border.
+  - Verification:
+    - The SVG uses only #2E323E and tiles evenly. Any <hr> picks up the style with no extra markup.
+
+- [x] 40. Drifting Ground Fog
+  - Description: Add a blurred, semi-transparent gradient over the base of the tombstone cards that slowly drifts horizontally.
+  - Steps:
+    1. Add a fog layer at the bottom of each tombstone card (pointer-events: none) with a blurred gradient at low opacity, plus one shared fog strip in the scenery behind the graveyard.
+    2. Add a fogDrift keyframe (translateX only, 20 to 40 seconds, looping) to animations.css.
+    3. Confirm card text and buttons stay readable and clickable, and that many cards do not slow scrolling. Use one shared fog strip if they do.
+  - Verification:
+    - Stones look like they rise from mist, the fog drifts slowly, and clicks pass through it. The fog is static under reduced motion.
+
+- [x] 41. UI Polish Tests & Review
+  - Description: Cover the new visuals with automated checks and a visual pass.
+  - Steps:
+    1. Add at least 5 tests: fonts declared and applied, embossed class present, scenery layers exist with aria-hidden and pointer-events none, rumble keyframe stays within 2 degrees, dividers use #2E323E, and reduced motion disables the new animations.
+    2. Confirm the existing test that keyframes animate only transform and opacity still passes.
+    3. Check both pages in headless Chrome at 375px and desktop width for console errors and CSP errors.
+  - Verification:
+    - The full test suite passes and the pages show no console errors.
+- [x] 42. Delete From the Detail View & Plain Text
+  - Description: Move Delete from the tombstone cards into the detail dialog, and remove the white outline around text.
+  - Steps:
+    1. Remove the Delete button from tombstone cards. Add a red "Delete college" button below the application status box in the detail dialog.
+    2. Keep the confirmation. After a successful delete, close the dialog and remove the tombstone and its deadline lane. On failure, keep the dialog open and show the error inside it.
+    3. Remove the white text outline. Bright text gets a soft dark shadow, dark text on stone gets a light letterpress edge, and the deadline page heading becomes bright.
+    4. Update the tests that clicked the card's Delete button.
+  - Verification:
+    - Cards have no Delete button. Delete from the dialog removes the college on the server and the page, survives a refresh, and a failed delete leaves the college in place with an error in the dialog.
+## Pixel-Art Redesign
+
+Refer to requirements.md section 3.6 and design.md section 3.6. Decisions: pixel art replaces the blurred gradients, glow and soft shadows. Silkscreen and Pixelify Sans are the pixel fonts, Plus Jakarta Sans stays for body text. Orange and red stay for now. The Plants vs. Zombies lawn stays, drawn in pixel art. All art sits on a 4 px grid with no blur and no smoothing. Every new animation is disabled under reduced motion.
+
+- [x] 43. Pixel Foundation: Fonts, Grid, Palette & Asset Tool
+  - Description: Add the pixel fonts, the pixel unit and palette variables, hard-edged text shadows, and a small tool that draws pixel-art SVG files from code.
+  - Steps:
+    1. Self-host Silkscreen and Pixelify Sans (woff2) in frontend/fonts/ and declare them with @font-face. Remove Fraunces from the CSS and delete its font file.
+    2. Set --font-pixel-small (Silkscreen), --font-pixel-heading (Pixelify Sans) and keep --font-body. Apply them to the title, buttons and labels, headings, tombstone names and dialog titles.
+    3. Add --px: 4px and the palette variables (navy, charcoal, indigo, purple, royal blue, electric blue, cyan, teal, lavender, pixel yellow, magenta). Keep the orange and red.
+    4. Replace blurred text shadows with hard-edged offset shadows.
+    5. Add scripts/make-pixel-assets.js, which draws indexed-colour pixel grids and writes SVG files with shape-rendering="crispEdges" into frontend/assets/.
+  - Verification:
+    - The fonts load from the same origin with no CSP errors. No text uses a blurred shadow. The tool regenerates the assets identically each run.
+
+- [x] 44. Pixel Night Environment
+  - Description: Redraw the scenery as pixel art: moon, clouds, twisted trees, cemetery fence and ornamental gate, hills, graveyard silhouettes, a stone path, grass, bushes and plants.
+  - Steps:
+    1. Draw each layer with the asset tool. The moon has visible craters and a glow of hard rings.
+    2. Replace the CSS grass gradient with a pixel grass tile and add the path, bushes and plants along the ground.
+    3. Keep the layers behind the content with pointer-events: none. Round parallax movement to whole pixel-grid steps so layers do not shimmer.
+    4. Show the sky, moon, clouds and hills on the deadline page too.
+  - Verification:
+    - Every listed element is visible on the homepage. Layers move in 4 px steps. Clicks pass through the scenery.
+
+- [x] 45. Pixel Tombstones, Mist & Wobble
+  - Description: Redraw tombstones in pixel art, replace the blurred fog with hard-edged pixel mist, and give the wobble a stepped feel.
+  - Steps:
+    1. Draw the rounded stone with a stepped outline, flat shading, highlights, and pixel cracks and moss. Keep the other four shape classes available in the same style.
+    2. Keep the Add College and Deadline Tracker stones distinct (orange and purple edges).
+    3. Replace the fog blur with stepped, dithered bands. The drift and the shared mist strip move in whole pixel steps (steps() timing).
+    4. Give the rumble and reveal steps() timing. Keep the tilt within 2 degrees.
+    5. Keep college names readable on the stone.
+  - Verification:
+    - No blur or soft gradient remains on stones or mist. Names are readable. Hover and tap still rumble. Reduced motion stops all of it.
+
+- [x] 46. Retro Interface: Buttons, Dialogs, Header & Dividers
+  - Description: Give controls, dialogs and messages a retro RPG look with pixel borders and hard shadows.
+  - Steps:
+    1. Build pixel borders from stacked hard box-shadows. Restyle the header, buttons, form fields, status buttons and the red Delete button.
+    2. Give buttons distinct default, hover, focus (visible), active and disabled states.
+    3. Restyle the dialogs as retro dialogue boxes and the form messages as notification boxes. Keep every behaviour.
+    4. Redraw the gate divider as pixel art in #2E323E.
+  - Verification:
+    - Each button state is visibly different. Text and controls reach 4.5:1 contrast. Dialog behaviour and tests are unchanged.
+
+- [x] 47. Pixel Plants vs. Zombies Lawn
+  - Description: Redraw the deadline page lanes in pixel art, keeping the Plants vs. Zombies theme.
+  - Steps:
+    1. Draw the zombie, the sunflower and the tombstone markers as pixel sprites. Draw the lawn lane with a checkered pixel grass pattern.
+    2. Keep the zombie walking by transform on its rail, the defeat animation and the dirt burst, all in stepped motion.
+    3. Keep the college name on the sunflower and the days label between the zombie and the sunflower, readable.
+  - Verification:
+    - The lanes, zombie and sunflower look like the rest of the app. Zombie position, defeat and the completed tombstone behave as before.
+
+- [x] 48. Pixel-Art Tests & Review
+  - Description: Check the redesign automatically and with screenshots.
+  - Steps:
+    1. Add at least 5 tests: no blur or soft shadows in the CSS, fonts declared and applied, assets exist and use crispEdges, palette contrast of 4.5:1 for the main text and button pairs, every new animation in the reduced-motion list, and the steps() timing on the drifting layers.
+    2. Update the existing tests that assumed Fraunces, blur, gradients or the old shadows.
+    3. Take screenshots of the homepage, a detail view, the add-college dialog and the deadline page (desktop and 375px) for review, and check the console for errors.
+  - Verification:
+    - The full test suite passes and the screenshots are ready for the owner to review.
+
+- [x] 49. College Name on a Lane Sign
+  - Description: Move the college name from the sunflower to a pixel-art wooden sign at the bottom-left of each deadline lane, with the text size based on the length of the name.
+  - Steps:
+    1. Draw the sign board (nine-slice) and post with the asset tool.
+    2. Add laneSignLayout(name) and buildLaneSign(name) to deadline-tracker.js. Remove the name from the sunflower but keep its accessible label.
+    3. Reserve the left end of the lane for the sign, so the zombie starts after it. Cap the sign at four lines, with the full name in its title.
+    4. Test the sizing rules and edge cases, and measure the signs in Chrome at desktop and 375px for overflow and overlap.
+  - Verification:
+    - Names from 3 to 80 characters fit on the sign at both widths, with no overflow and no overlap with the zombie. The sunflower shows no text.
+
+- [x] 50. Zombie Never Overlaps the Sunflower
+  - Description: Make the sunflower smaller so the zombie never overlaps it, even at one day remaining.
+  - Steps:
+    1. Redraw the sunflower at 18 x 18 art pixels (4.5rem), with eight petals.
+    2. Align it to the right edge of the lane end.
+    3. Add a test that checks the space at the end of the lane from the CSS values, and measure the gap in Chrome over the walk cycle.
+  - Verification:
+    - At 1, 2, 3 and 7 days remaining the zombie and sunflower never touch, at desktop and 375px widths.
+
+## Add College Fix: Database Connection, Majors & Supplemental Checklist
+
+Refer to `.kiro/specs/add-college-db-majors-checklist/` (bugfix.md, design.md, tasks.md), requirements.md sections 3.1, 3.3 and 3.7, and design.md sections 3.1, 4.1, 5, 7 and 8.4. The Render-account steps in DEPLOY.md are manual steps for the owner.
+
+- [x] 51. Database Startup Checks, Readiness & Safe Errors
+  - Description: Fix "Failed to create student: connect ECONNREFUSED" on Render. A misconfigured production deploy now fails at start instead of serving errors, the health check sees the database, and database outages reach the client as a safe 503.
+  - Steps:
+    1. Add backend/db/startupChecks.js with checkDatabaseUrl() and decideStart(): production refuses a missing, invalid, host-less or localhost DATABASE_URL (ALLOW_LOCAL_DATABASE_URL=true is for tests only).
+    2. In backend/server.js startServer(), run the URL check and testConnection() before app.listen. In production either failure exits with code 1 without opening the port. Outside production the server still listens.
+    3. Add backend/config/env.js loadEnv(), which loads the root .env and backend/config/.env by absolute path, and call it first in server.js, connection.js and every db script. testConnection() logs the host/database and TLS mode, then the result.
+    4. Add pingDatabase(2000) and GET /api/ready (200 database ok, 503 DATABASE_UNAVAILABLE, not rate limited, no-store). Set healthCheckPath: /api/ready in render.yaml. /api/health is unchanged.
+    5. Add backend/db/errors.js (isConnectionError, DatabaseUnavailableError, wrapError, sendError) and use it in connection.js, every controller and every route.
+  - Verification:
+    - tests/db-bug-condition.test.js, tests/startup-health.test.js, tests/db-connection-fix.test.js and tests/db-unavailable.test.js pass. No log line or response contains the password, user name or URL.
+
+- [x] 52. Majors & Checklist Schema Migration
+  - Description: Add storage for majors and checklist items, and drop acceptance_rate, without losing college data.
+  - Steps:
+    1. Back up the local database with pg_dump to a file outside the repo.
+    2. Update schema.sql: colleges.majors TEXT[] NOT NULL DEFAULT '{}', no acceptance_rate, the college_checklist_items table (ON DELETE CASCADE, non-blank text of at most 200 characters) and idx_checklist_college_id.
+    3. Add backend/db/migrate-majors-checklist.js and npm run db:migrate: one transaction, a --report mode, a JSON backup of the dropped rates in the temp folder, a row-count check, safe to run again.
+    4. Log "Database schema is out of date. Run npm run db:migrate." at startup when the schema is behind.
+  - Verification:
+    - tests/migrate-majors-checklist.test.js passes on a throwaway schema. The local database is migrated and keeps its colleges.
+
+- [x] 53. Majors Chips
+  - Description: Let the student enter several intended majors per college as removable chips in the Add College form, and show them read-only in the detail view.
+  - Steps:
+    1. Add backend/utils/majors.js normalizeMajors(): trim, drop empty, case-insensitive dedupe keeping the first spelling, at most 20 majors of 100 characters. POST /api/colleges stores majors; errors return 400 ADD_ERROR.
+    2. Add frontend/js/ui/majors.js with the same rules. Enter or Add creates a chip, Enter never submits, limit messages keep the text in the input.
+    3. Show majors in the detail view, joined with commas, or "None added".
+    4. Style chips like the existing parchment buttons, as the owner chose.
+  - Verification:
+    - tests/majors.test.js passes, including the frontend and backend normalizers agreeing on random lists. A failed save keeps the chips.
+
+- [x] 54. Supplemental Checklist
+  - Description: Add a per-college checklist in the detail view, directly below the status buttons.
+  - Steps:
+    1. Add the checklist controller and routes at /api/colleges/:collegeId/checklist (GET, POST, PATCH, DELETE) with validation, per-college isolation and a 50-item limit. Deleting a college deletes its items.
+    2. Add the checklist section to the detail dialog and the client functions. Empty text shows "Enter text for the checklist item." with no request. A failed toggle restores the checkbox. A row is removed only after the server confirms.
+    3. Keep the checklist out of the Add College form.
+  - Verification:
+    - tests/checklist.test.js passes, including the random add, toggle and remove sequence that matches a model after a reload.
+
+- [x] 55. Name-Only Tombstone & Acceptance Rate Removal
+  - Description: Show only the college name and the submitted checkmark on a tombstone, and remove acceptance rate from the whole app.
+  - Steps:
+    1. Keep tombstone.js to the name, the fog and the submitted checkmark, with a comment stating the rule.
+    2. Remove acceptance rate from the lookup fields, controllers, form, missing-info dialog, detail view, CSS and tests. Requests that send it are treated as if it were absent.
+  - Verification:
+    - tests/tombstone.test.js and tests/acceptance-rate-removal.test.js pass. A scan of backend/ and frontend/ finds no acceptance rate outside the migration.
+
+- [x] 56. Render Steps & Documentation
+  - Description: Document the Render fix and bring the project documents in line with the new features.
+  - Steps:
+    1. Update DEPLOY.md (health check /api/ready, db:migrate, the manual ECONNREFUSED fix steps, local development against the Render database) and backend/config/.env.example.
+    2. Update requirements.md, design.md, this file and .kiro/steering/tech-stack.md for majors, the checklist, the name-only tombstone, /api/ready, the startup checks and the removal of acceptance rate.
+  - Verification:
+    - tests/env-config.test.js and tests/render-config.test.js pass. A scan of these documents finds acceptance rate only as struck-through history with a note.
+
+- [x] 57. Verify the Add College Fix
+  - Description: Confirm the fix and that nothing else changed.
+  - Steps:
+    1. Re-run tests/db-bug-condition.test.js and tests/db-preservation.test.js.
+    2. Run the full suite with npm test (and E2E_LIVE=1 for e2e-flow).
+    3. Run the integration flow: add a college with two majors and a deadline, reload, add and check checklist items, reload, delete the college and confirm its items are gone.
+    4. Compare the student row count with the count recorded before the tests.
+  - Verification:
+    - All tests pass and the student row count is unchanged.
+
+## Easter Eggs and Jumpscare Events
+Refer to requirements.md section 3.8 and design.md section 3.7 (expanded in task 66). Decisions (owner answers from task 58): Events are decorative and optional. They use pixel-art sprites on the 4 px grid, animate only transform and opacity, never flash or strobe, and are off under prefers-reduced-motion. Every event stays in the background behind interactive content with pointer-events: none, except the clickable Easter egg tombstones. Nothing ever covers the screen or the foreground, so a "jumpscare" here means a background-only surprise. The events setting is a small pixel-style toggle in the page header on both index.html and deadlines.html, on by default for new visitors. The scheduler checks every 30 seconds with a 15% chance per check, and waits at least 2 minutes after the previous event ends or is dismissed. There are 3 decorative, unlabeled Easter egg tombstones in the graveyard scenery, each with its own hidden pixel-art animation: a skeleton hand pops up from the dirt, waves and sinks back; a ghost rises out of the stone and floats away; bats fly out. Each one is keyboard-focusable with an accessible label. College, Add College and Deadline Tracker tombstones are unchanged. Sound is in scope, so task 64 is built: an opt-in sound toggle sits next to the events toggle in the header, is off by default, and plays sound only after a user gesture. Every implementation task needs at least 5 test cases including edge cases. Run them and report either that they pass or the minimal fix proposed for each failure.
+- [x] 58. Clarify Easter Egg Behavior With the Owner
+  - Description: Ask the owner 2-3 clarifying questions about how the events should look and behave, and wait for the answers before any code is written.
+  - Steps:
+    1. Re-read requirements.md section 3.8 and design.md.
+    2. Ask the owner 2-3 questions (group related topics) covering: where the on/off setting lives (header, settings dialog, or elsewhere) and whether it defaults on; which decorative tombstones are the clickable Easter eggs and what their hidden animation is; the event probability and minimum cooldown values; whether sound effects are in scope now (no sound exists in the app yet); what counts as a "jumpscare" (whether any event may ever briefly cover the screen or foreground, or whether all events stay in the background behind interactive content; sections 3.8.1 and 3.8.6 call them jumpscares, while 3.8.2 and 3.8.3 describe background-only effects).
+    3. Wait for the owner's answers. Record them in the Decisions line of this section and in design.md. Do not start task 59 before this.
+  - Verification:
+    - The owner has answered. The decisions are written down and no code was written for this task.
+  - Requirements: 3.8.1, 3.8.4, 3.8.5, 3.8.6
+- [x] 59. Spooky Event Scheduler
+  - Description: Add one scheduler that decides when a random spooky event may run.
+  - Steps:
+    1. Add a frontend scheduler module with a configurable probability and a minimum cooldown between consecutive events, using the values chosen in task 58.
+    2. Do not start an event right after the previous one was dismissed.
+    3. Suppress events while a form, dialog or important application action (saving, deleting) is active, and while the setting is off.
+    4. Turn events off when prefers-reduced-motion is set.
+    5. Inject the random source and the clock so tests are deterministic.
+    6. Write at least 5 tests with edge cases: probability 0 and 1, an event during the cooldown, an event right after dismissal, an open dialog or form, reduced motion, the setting off, and a clock that goes backwards. Run them and report the results, or the minimal fix proposed.
+  - Verification:
+    - The scheduler tests pass. No event starts during a cooldown, while a dialog or form is active, under reduced motion, or with the setting off.
+  - Requirements: 3.8.1, 3.8.5, 3.8.6
+- [~] 60. Spooky Events Setting
+  - Description: Add a setting that turns randomized spooky events on or off and keeps the choice between visits.
+  - Steps:
+    1. Add the toggle in the place the owner chose in task 58, with the default the owner chose, in the pixel retro style with a visible focus state and an accessible label.
+    2. Save the choice in localStorage and read it on load. Fall back to the default when storage is unavailable or holds an invalid value.
+    3. Connect the setting to the scheduler. Switching it off stops a running event and starts no new ones.
+    4. Write at least 5 tests with edge cases: the default value, saving and reloading, an invalid stored value, storage that throws, toggling while an event runs, and keyboard operation. Run them and report the results, or the minimal fix proposed.
+  - Verification:
+    - The tests pass. The choice survives a reload and the setting works with the keyboard.
+  - Requirements: 3.8.5, 3.8.6
+- [~] 61. Background Ghost Encounter
+  - Description: Occasionally show a pixel-art ghost that comes out from behind a tree, crosses the scene and disappears.
+  - Steps:
+    1. Draw the ghost sprite with the asset tool (crispEdges, palette colours) and keep it small.
+    2. Add a ghost event that starts from behind a tree or another decorative element, moves across the scene in stepped motion and removes itself when the animation ends.
+    3. Place the ghost in the scenery layer behind interactive content with pointer-events: none. Run it only through the scheduler, never on every page load.
+    4. Write at least 5 tests with edge cases: the element is removed after the animation, it does not run on every load, it never has pointer events, it sits below content in the stacking order, it does not run under reduced motion, and a second request while it runs is ignored. Run them and report the results, or the minimal fix proposed.
+  - Verification:
+    - The tests pass. The ghost never blocks a click and leaves no element behind.
+  - Requirements: 3.8.1, 3.8.2, 3.8.7
+- [~] 62. Haunted Eyes
+  - Description: Occasionally show a pair of glowing pixel-art eyes in the background that blink and disappear.
+  - Steps:
+    1. Draw the eyes sprite with the asset tool. The glow uses hard-edged pixels, not blur.
+    2. Add an eyes event that fades in at a spot in the scenery, blinks and disappears, started only by the scheduler.
+    3. Keep the eyes behind interactive content with pointer-events: none, with no flashing or strobing (the blink is slower than 3 times per second).
+    4. Write at least 5 tests with edge cases: the eyes appear, blink and are removed, they never receive clicks, the blink rate stays under the flash limit, they do not run under reduced motion, and they do not run while a dialog is open. Run them and report the results, or the minimal fix proposed.
+  - Verification:
+    - The tests pass. The eyes never block content and are removed when finished.
+  - Requirements: 3.8.1, 3.8.3, 3.8.6, 3.8.7
+- [~] 63. Interactive Tombstone Easter Egg
+  - Description: Make the designated decorative tombstones trigger a hidden spooky animation when clicked, without touching college tombstones.
+  - Steps:
+    1. Mark the decorative tombstones the owner chose in task 58 and draw the hidden animation as pixel art, using the animation the owner chose.
+    2. Add the click handler on those decorative tombstones only. College, Add College and Deadline Tracker tombstones keep their current behavior.
+    3. Ignore clicks while the animation runs and while a dialog or form is open. Make the egg reachable by keyboard with an accessible label, and skip the animation under reduced motion.
+    4. Write at least 5 tests with edge cases: a click plays the animation, a click on a college tombstone is unchanged, repeated fast clicks play it once, a click while a dialog is open does nothing, reduced motion, and keyboard activation. Run them and report the results, or the minimal fix proposed.
+  - Verification:
+    - The tests pass. College tombstone clicks, wobble and detail views behave as before.
+  - Requirements: 3.8.1, 3.8.4, 3.8.6
+- [~] 64. Optional Sound Effects
+  - Description: Add optional sound for spooky events that stays off until the user turns it on. Build this task only if the owner put sound in scope in task 58. If not, record that and mark it done with no code.
+  - Steps:
+    1. Add a separate sound setting that defaults to off and needs a deliberate user action to turn on. Save it in localStorage.
+    2. Play a short, small sound only when the setting is on, and only after a user gesture so browser autoplay rules are respected. Fail quietly when audio is unavailable.
+    3. Write at least 5 tests with edge cases: sound off by default, no playback while off, playback when on, an invalid stored value, and audio that throws or is blocked. Run them and report the results, or the minimal fix proposed.
+  - Verification:
+    - The tests pass. A new visitor hears nothing.
+  - Requirements: 3.8.6
+- [~] 65. Layering, Motion Safety & Performance
+  - Description: Check that all spooky events stay behind content, do not shift the layout, and do not flash.
+  - Steps:
+    1. Check that scenery effects have pointer-events: none and sit behind interactive content, and that only the Easter egg tombstone takes clicks.
+    2. Check that no event changes the layout or the scroll position, and that events animate only transform and opacity.
+    3. Add every new animation to the reduced-motion list, and check that none flashes more than 3 times per second.
+    4. Check that sprites are small SVG files and measure the page in Chrome at desktop and 375px for layout shift and console errors.
+    5. Write at least 5 tests with edge cases: the pointer-events and z-index rules in the CSS, transform and opacity only, every animation in the reduced-motion list, asset file sizes, and no layout shift after an event. Run them and report the results, or the minimal fix proposed.
+  - Verification:
+    - The tests pass. The measurements show no layout shift and no console errors.
+  - Requirements: 3.8.1, 3.8.2, 3.8.3, 3.8.6, 3.8.7
+- [~] 66. Update design.md for Easter Eggs
+  - Description: Document the new components in the root design.md.
+  - Steps:
+    1. Add a design.md section for the scheduler, the setting, the ghost, the haunted eyes, the Easter egg tombstone and the optional sound, with the owner's decisions from task 58.
+    2. Describe the layering, the reduced-motion handling and the performance limits.
+    3. Note how the section 3.8 reduced-motion rule fits with the existing animation rules.
+    4. Check that every requirement 3.8.1 to 3.8.7 appears in the document.
+  - Verification:
+    - design.md covers each component and every requirement 3.8.1 to 3.8.7.
+  - Requirements: 3.8.1 to 3.8.7
+- [~] 67. Checkpoint: Easter Eggs
+  - Description: Confirm the Easter egg features work and nothing else changed.
+  - Steps:
+    1. Run the full suite with npm test and report the totals.
+    2. Check in Chrome at desktop and 375px that events can be turned off, that a reload keeps the setting, and that dialogs, forms and college tombstones behave as before.
+    3. Report any failing test with the minimal fix proposed, and ask the owner to review the events.
+  - Verification:
+    - All tests pass and the owner has reviewed the events.
+  - Requirements: 3.8.1 to 3.8.7
+## Deployment (Vercel frontend, Render API)
+- [x] 68. Require ORIGIN_SECRET at Startup
+  - Description: Stop a production start when ORIGIN_SECRET is missing or too short, the same way a bad DATABASE_URL stops it.
+  - Steps:
+    1. Add checkOriginSecret to backend/db/startupChecks.js with the codes ORIGIN_SECRET_MISSING and ORIGIN_SECRET_TOO_SHORT (under 32 characters after trimming).
+    2. In decideStart, check DATABASE_URL first, then ORIGIN_SECRET. Production stops on a failure. Development never stops, and warns only for a short secret.
+    3. Keep the secret value out of every message. Add ORIGIN_SECRET to backend/config/.env.example as a commented placeholder.
+    4. Pass a test secret to every existing test that starts a production server.
+    5. Write at least 5 tests with edge cases: unset, blank or whitespace, 31 and 32 characters, a valid secret, development with no secret, no message containing the value, and the real server exiting 1. Run them and report the results, or the minimal fix proposed.
+  - Verification:
+    - tests/origin-secret.test.js tests 1 to 8 pass. NODE_ENV=production npm start without ORIGIN_SECRET exits 1 with "ORIGIN_SECRET is not set".
+- [x] 69. Origin Secret Middleware
+  - Description: Reject /api requests that did not come through Vercel.
+  - Steps:
+    1. Add backend/middleware/originSecret.js. When ORIGIN_SECRET is set, an /api request without a matching x-origin-secret header gets 403 with code FORBIDDEN_ORIGIN. A matching request gets req.viaVercel = true.
+    2. Compare SHA-256 digests with crypto.timingSafeEqual, so values of any length are safe to compare. Read the secret once at startup.
+    3. Register it in server.js after /api/health and /api/ready and before the rate limiters, so Render's health check needs no secret.
+    4. Log rejected requests without the header value or the query string.
+    5. Write at least 5 tests with edge cases: no header, wrong, different-length and case-changed headers, the correct header, health and ready without the header, an unset secret, and no echo of the value. Run them and report the results, or the minimal fix proposed.
+  - Verification:
+    - tests/origin-secret.test.js tests 9 to 14 pass.
+- [x] 70. Rate Limits by Visitor IP
+  - Description: Count rate limits per visitor, not per Vercel server.
+  - Steps:
+    1. Add a keyGenerator to the limiters in backend/middleware/security.js. For requests with req.viaVercel, use the leftmost X-Forwarded-For entry, which Vercel sets to the visitor IP. Otherwise use req.ip. Pass both through ipKeyGenerator.
+    2. Fall back to req.ip when the leftmost entry is empty or not a valid IP.
+    3. Write at least 5 tests with edge cases: two visitors with separate counters, 429 at the limit, a garbage header, a spoofed header without the secret, and IPv6 visitors in one /56. Run them and report the results, or the minimal fix proposed.
+  - Verification:
+    - tests/origin-secret.test.js tests 15 to 20 pass, and the production rate-limit test in tests/production-hardening.test.js passes with the secret header.
+- [x] 71. Serve Only the API From Render
+  - Description: Remove the static frontend from Express. The frontend is hosted on Vercel.
+  - Steps:
+    1. Remove express.static and the path import from backend/server.js.
+    2. Rewrite tests/static-hosting.test.js and the production-hardening checks that expected pages from the server.
+    3. Write at least 5 tests with edge cases: / returns the JSON 404, pages, CSS and JS return 404, path traversal returns 404, unknown /api paths keep the JSON 404, and /api/health still answers. Run them and report the results, or the minimal fix proposed.
+  - Verification:
+    - tests/static-hosting.test.js passes. http://localhost:3000/ returns the JSON 404.
+- [x] 72. Vercel Config
+  - Description: Add frontend/vercel.json so Vercel serves the frontend and forwards /api to Render with the origin secret.
+  - Steps:
+    1. Use routes only (routes cannot be combined with rewrites or headers): a headers route for every path with continue: true, the /api/(.*) route to https://spooky-college-planner.onrender.com/api/$1 with a request.headers transform that sets x-origin-secret from $ORIGIN_SECRET, and the filesystem route last.
+    2. Copy every header helmet sends in production, including the CSP with connect-src 'self'.
+    3. Write at least 5 tests with edge cases: the file parses with no conflicting keys, route order, the https onrender.com destination, the transform, the CSP and the other headers match helmet, no secret in the file, and same-origin /api in the client. Run them and report the results, or the minimal fix proposed.
+  - Verification:
+    - tests/vercel-config.test.js passes.
+- [x] 73. Render Config and Deploy Docs
+  - Description: Update render.yaml, .env.example and DEPLOY.md for the split hosting.
+  - Steps:
+    1. Add ORIGIN_SECRET to render.yaml with sync: false, and mark the service as API only.
+    2. Rewrite DEPLOY.md: the Vercel project setup (Root Directory frontend, Framework Preset Other, no build), ORIGIN_SECRET in both tables, the 403 and JSON 404 checks, the migration order (secret on Render before the push), preview deployments sharing the production database, lost localStorage IDs, and the CSP note.
+    3. Write at least 5 tests with edge cases in tests/render-config.test.js: ORIGIN_SECRET in render.yaml with no value, the .env.example placeholder, the Vercel steps in DEPLOY.md, the migration order, and no secret in tracked files. Run the full suite and report the results, or the minimal fix proposed.
+  - Verification:
+    - The full suite ran 499 of 507 tests with 0 failures and 8 live e2e tests skipped.
+- [ ] 74. Deploy and Check (manual, owner)
+  - Description: Move the live site to Vercel. These steps need the owner's Render and Vercel accounts; the agent does not perform them.
+  - Steps:
+    1. Generate the origin secret (DEPLOY.md, Before you start).
+    2. On Render, add ORIGIN_SECRET to the web service and save. The old code ignores it.
+    3. Push the code. Render deploys the API-only server.
+    4. Create the Vercel project: Root Directory frontend, Framework Preset Other, no build command, ORIGIN_SECRET for Production and Preview. Deploy.
+    5. Check: /api/ready on Render returns 200, /api/colleges?studentId=x on Render returns 403, / on Render returns the JSON 404, and the DEPLOY.md smoke test passes on the Vercel URL and one preview URL with no CSP errors in the console.
+  - Verification:
+    - The app works end to end on https://<app>.vercel.app.
+- [x] 75. Serve the Frontend in Development Only
+  - Description: Let the app run locally from one server again. Outside production Express serves frontend/; in production it serves the API only.
+  - Steps:
+    1. In backend/server.js, register express.static for frontend/ only when NODE_ENV is not production, after the /api routes and before the JSON 404.
+    2. Document in DEPLOY.md, backend/config/.env.example and design.md that ORIGIN_SECRET stays unset locally, because the local pages send no x-origin-secret header.
+    3. Write at least 5 tests with edge cases in tests/static-hosting.test.js, against a development server and a production server: development serves / and the pages, CSS and JS with security headers, unknown files and /api paths are the JSON 404, traversal and dotfiles leak nothing, and API routes win; production returns the JSON 404 for / and for every page, CSS, JS and config file, blocks traversal, and keeps /api/health open while other /api paths need the secret. Run them and report the results, or the minimal fix proposed.
+  - Verification:
+    - tests/static-hosting.test.js passes (12 tests). With npm run dev, http://localhost:3000/ loads the graveyard.
+- [x] 76. Update requirements.md and design.md for the Vercel Hosting
+  - Description: Bring the root requirements and design documents in line with tasks 68 to 75.
+  - Steps:
+    1. Add requirements.md section 4.1 Hosting: frontend on Vercel, API and database on Render, the origin secret, per-visitor rate limits, preview deployments, development-only static files, and the accepted loss of saved colleges from the old domain.
+    2. Update design.md: the file structure, setup step 5, the environment variables, the startup order, section 7.3 (Vercel config and the Render service), and section 10 (CORS, origin secret, security headers, rate limiting, secrets).
+  - Verification:
+    - The full suite ran 503 of 511 tests with 0 failures and 8 live e2e tests skipped.
 ## Notes
 
-- No open UI questions remain. The user confirmed that majors chips look like the existing parchment buttons (3.8, applied in 3.12), so no task waits on user input.
-- Non-blocking: the user checks the `DATABASE_URL` host in the Render Environment tab as part of the manual steps in `DEPLOY.md` (3.16, step 2). Implementation does not wait for it.
-- Always back up before migrating (3.7). Run the migration before starting the new code on an existing database.
-- Render-account steps are manual steps for the user, documented in `DEPLOY.md` (3.16). The agent does not perform them.
-- `ALLOW_LOCAL_DATABASE_URL` is test-only. It must never appear in `render.yaml`; `tests/render-config.test.js` and `tests/startup-health.test.js` enforce that.
-- Live test ports: 3924 majors, 3925 checklist, 3926 acceptance rate removal, 3927 integration, 3970 to 3979 startup and readiness; pick and check a free port for the exploration test.
+- Estimated timeline: 15 to 21 hours of development.
+- Execute tasks in order to keep the app working at each step.

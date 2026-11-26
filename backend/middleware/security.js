@@ -1,7 +1,8 @@
 // backend/middleware/security.js
 // Security headers (helmet) and rate limits (express-rate-limit) for a public deploy.
 const helmet = require('helmet');
-const { rateLimit } = require('express-rate-limit');
+const net = require('net');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 
 const isProduction = () => process.env.NODE_ENV === 'production';
 
@@ -43,6 +44,18 @@ const limitHandler = (req, res) => {
   });
 };
 
+// The client IP a limit is counted against. A request that passed the origin-secret check came
+// through Vercel, which sets X-Forwarded-For to the visitor's IP (Render's proxy appends Vercel's
+// own address after it), so the leftmost entry is the visitor. Every other request uses req.ip,
+// which trust proxy resolves. ipKeyGenerator groups IPv6 addresses by /56 subnet.
+const clientKey = (req) => {
+  if (req.viaVercel) {
+    const forwarded = String(req.get('x-forwarded-for') || '').split(',')[0].trim();
+    if (net.isIP(forwarded)) return ipKeyGenerator(forwarded);
+  }
+  return ipKeyGenerator(req.ip || '');
+};
+
 const makeLimiter = (max, windowMs) =>
   rateLimit({
     windowMs,
@@ -50,6 +63,7 @@ const makeLimiter = (max, windowMs) =>
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     handler: limitHandler,
+    keyGenerator: clientKey,
   });
 
 // Limits are read when the app starts. Defaults are per client IP.
@@ -65,4 +79,4 @@ const createLimiters = () => {
   };
 };
 
-module.exports = { securityHeaders, createLimiters, intFromEnv };
+module.exports = { securityHeaders, createLimiters, intFromEnv, clientKey };

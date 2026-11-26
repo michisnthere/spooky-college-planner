@@ -146,7 +146,7 @@ test('env precedence: a DATABASE_URL already in process.env is not overridden by
 
 test('3.2: NODE_ENV=production with an unreachable database exits with code 1', async () => {
   assert.equal(await portAccepts(PROD_PORT), false, `port ${PROD_PORT} is already in use`);
-  const child = spawn(process.execPath, [SERVER], { cwd: ROOT, env: childEnv({ PORT: String(PROD_PORT), NODE_ENV: 'production', DATABASE_URL: BAD_DB }), stdio: 'ignore' });
+  const child = spawn(process.execPath, [SERVER], { cwd: ROOT, env: childEnv({ PORT: String(PROD_PORT), NODE_ENV: 'production', ORIGIN_SECRET: 'test-origin-secret-for-automated-tests-0001', DATABASE_URL: BAD_DB }), stdio: 'ignore' });
   children.push(child);
   const code = await new Promise((resolve) => {
     const timer = setTimeout(() => { child.kill(); resolve('still running after 15 s'); }, 15000);

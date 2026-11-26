@@ -81,7 +81,7 @@ test('the health endpoint is never rate limited, other API routes are', async ()
   for (let i = 0; i < 6; i += 1) codes.push((await get(3943, '/api/colleges?student_id=x')).status);
   assert.equal(codes.filter((s) => s === 429).length >= 2, true, JSON.stringify(codes));
   assert.equal((await get(3943, '/api/health')).status, 200);
-  // Static files are not under /api and are not limited.
+  // Static files are not under /api and are not limited (development serves the frontend).
   assert.equal((await get(3943, '/')).status, 200);
 });
 
@@ -108,21 +108,25 @@ test('development ignores X-Forwarded-For, so one client cannot dodge a limit by
   assert.deepEqual(codes.map((s) => s === 429), [false, false, true, true]);
 });
 
-test('production trusts one proxy hop, so each forwarded client IP gets its own bucket', async () => {
+test('production: requests forwarded by Vercel (with the secret) get one bucket per visitor IP', async () => {
   // Production exits when the database is down, so this one uses the real .env database.
-  start(3946, { NODE_ENV: 'production', DATABASE_URL: undefined, ALLOW_LOCAL_DATABASE_URL: 'true', RATE_LIMIT_MAX: '2' });
+  start(3946, { NODE_ENV: 'production', ORIGIN_SECRET: 'test-origin-secret-for-automated-tests-0001', DATABASE_URL: undefined, ALLOW_LOCAL_DATABASE_URL: 'true', RATE_LIMIT_MAX: '2' });
   await waitUp(3946);
-  const hit = (ip) => get(3946, '/api/colleges?student_id=00000000-0000-4000-8000-000000000000', { 'X-Forwarded-For': ip });
+  const hit = (ip) => get(3946, '/api/colleges?student_id=00000000-0000-4000-8000-000000000000', { 'X-Forwarded-For': ip, 'x-origin-secret': 'test-origin-secret-for-automated-tests-0001' });
   assert.notEqual((await hit('203.0.113.1')).status, 429);
   assert.notEqual((await hit('203.0.113.1')).status, 429);
   assert.equal((await hit('203.0.113.1')).status, 429);
   assert.notEqual((await hit('203.0.113.2')).status, 429, 'second client was limited by the first');
+  // Without the secret the production API refuses the request before any limit is counted.
+  const bare = await get(3946, '/api/colleges?student_id=00000000-0000-4000-8000-000000000000', { 'X-Forwarded-For': '203.0.113.3' });
+  assert.equal(bare.status, 403);
+  assert.equal((await bare.json()).code, 'FORBIDDEN_ORIGIN');
   const csp = (await get(3946, '/')).headers.get('content-security-policy');
   assert.match(csp, /upgrade-insecure-requests/);
 });
 
 test('NODE_ENV=production exits non-zero when the database connection fails', async () => {
-  const child = start(3947, { NODE_ENV: 'production' });
+  const child = start(3947, { NODE_ENV: 'production', ORIGIN_SECRET: 'test-origin-secret-for-automated-tests-0001' });
   const code = await new Promise((resolve) => {
     child.on('exit', (c) => resolve(c));
     setTimeout(() => resolve('still running'), 12000);

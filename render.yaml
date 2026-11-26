@@ -1,4 +1,5 @@
-# Render Blueprint: one web service (API + frontend) and one PostgreSQL database.
+# Render Blueprint: one web service (API only) and one PostgreSQL database.
+# The frontend is hosted on Vercel (frontend/vercel.json), which forwards /api/* to this service.
 # See DEPLOY.md for the steps.
 services:
   - type: web
@@ -22,6 +23,11 @@ services:
         value: "false"
       # Secret: enter the value in the Render dashboard.
       - key: COLLEGE_SCORECARD_API_KEY
+        sync: false
+      # Secret: the same value as ORIGIN_SECRET in the Vercel project (at least 32 characters).
+      # Vercel sends it in the x-origin-secret header; /api requests without it get 403.
+      # Production refuses to start without it.
+      - key: ORIGIN_SECRET
         sync: false
 
 databases:

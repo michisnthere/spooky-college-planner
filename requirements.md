@@ -182,8 +182,52 @@ When the database cannot be reached, the system shall tell the user "The databas
 
 
 
+### 3.8 Easter Eggs and Jumpscare Events
+#### 3.8.1 General Requirements
+The system shall support optional, randomized spooky events that enhance the retro pixel-art graveyard atmosphere.
+These events shall function as decorative Easter eggs and shall not interfere with the application's primary functionality.
+Jumpscares shall use pixel-art sprites and animations consistent with the existing visual design system.
+#### 3.8.2 Background Ghost Encounter
+The system shall occasionally display a pixel-art ghost in the background scenery.
+The ghost shall:
+- Appear from behind a tree or another decorative environmental element.
+- Briefly move across the scene.
+- Disappear after its animation completes.
+- Remain behind interactive interface components.
+The event shall occur randomly rather than on every page load.
+#### 3.8.3 Haunted Eyes
+The system may display a pair of glowing pixel-art eyes within the background scenery.
+The eyes shall briefly appear, blink, and disappear without blocking interactive content.
+#### 3.8.4 Interactive Tombstone Easter Egg
+The system shall support designated decorative tombstones that trigger hidden spooky animations when clicked.
+The event shall not interfere with college tombstone interactions or application functionality.
+#### 3.8.5 Event Frequency
+Randomized spooky events shall:
+- Have a configurable probability of occurring.
+- Have a minimum cooldown between consecutive events.
+- Avoid repeating immediately after dismissal.
+- Never trigger while the user is interacting with a form, dialog, or important application action.
+#### 3.8.6 Accessibility and User Controls
+The system shall provide a setting to enable or disable randomized spooky events.
+Sound effects shall be disabled by default and require explicit user activation.
+When the operating system requests reduced motion, the system shall not run any spooky events or their animations (see section 4). Spooky events shall never use flashing or strobing effects.
+Jumpscare animations shall not obstruct essential interface elements or prevent user interaction.
+#### 3.8.7 Performance
+Spooky events shall use lightweight assets and animations.
+Events shall not cause significant layout shifts, scrolling interruptions, or performance degradation.
 ## 4. Non-Functional Requirements
 The frontend shall be built using standard HTML, CSS, and vanilla JavaScript without heavy UI frameworks.
 The frontend shall use a single responsive breakpoint at 768px. This value may be adjusted after testing. The frontend shall disable all animations when the operating system requests reduced motion.
 The backend shall be built using Node.js with a PostgreSQL database.
+
+### 4.1 Hosting
+The frontend shall be hosted on Vercel as static files. The API and the PostgreSQL database shall stay on Render. The browser shall only talk to the Vercel domain: Vercel shall forward every `/api` request to the Render API, so no CORS setup is needed.
+
+The Render API shall answer only requests that came through Vercel. Vercel shall add a shared secret header to every `/api` request it forwards, and the API shall reject `/api` requests without the correct secret with 403. `/api/health` and `/api/ready` shall stay open for Render's health check. In production the server shall refuse to start when the secret is missing or shorter than 32 characters, and shall never log the secret.
+
+Rate limits shall be counted per visitor IP, not per Vercel server. Preview deployments on Vercel shall work like production and use the same API and database.
+
+In production the Render server shall serve no pages or static files. Outside production it shall also serve the frontend, so the app can be run locally from one server against the local API.
+
+Saved colleges from the old Render-hosted site do not carry over to the Vercel domain, because the student ID is kept in the browser's localStorage for one domain. This is accepted.
 

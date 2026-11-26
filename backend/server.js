@@ -7,6 +7,7 @@ const express = require('express');
 const morgan = require('morgan');
 const corsMiddleware = require('./middleware/cors');
 const { securityHeaders, createLimiters } = require('./middleware/security');
+const { createOriginSecretCheck } = require('./middleware/originSecret');
 const errorHandler = require('./middleware/errorHandler');
 const { testConnection, pingDatabase, describeTarget, checkSchema } = require('./db/connection');
 const { decideStart } = require('./db/startupChecks');
@@ -24,8 +25,9 @@ const PORT = process.env.PORT || 3000;
 const HOST = '0.0.0.0';
 const isProduction = process.env.NODE_ENV === 'production';
 
-// Render puts one proxy in front of the app. Trusting it makes req.ip the real client IP,
-// which the rate limiters need. Only enabled in production, where that proxy exists.
+// Render puts one proxy in front of the app. Trusting it makes req.ip the address that connected to
+// Render (Vercel, for proxied requests). The rate limiters read the visitor IP from X-Forwarded-For
+// only on requests that passed the origin-secret check. Only enabled in production.
 if (isProduction) {
   app.set('trust proxy', 1);
 }
@@ -68,6 +70,10 @@ app.get('/api/ready', async (req, res) => {
   });
 });
 
+// Only requests forwarded by Vercel (with the x-origin-secret header) reach the API routes.
+// The health and readiness checks are registered above, so Render's probe needs no secret.
+app.use('/api', createOriginSecretCheck());
+
 // Rate limits. The health and readiness checks are registered above, so Render's probe is never limited.
 const limiters = createLimiters();
 app.use('/api', limiters.general);
@@ -90,8 +96,12 @@ app.use('/api', (req, res) => {
   });
 });
 
-// Frontend: static files, registered after the /api routes. index.html is served at /.
-app.use(express.static(path.join(__dirname, '..', 'frontend')));
+// Frontend: in production it is hosted on Vercel, so this server serves no pages or static files.
+// Outside production it serves frontend/ (index.html at /), so the app can be opened at
+// http://localhost:3000/ against the local API. Registered after the /api routes.
+if (!isProduction) {
+  app.use(express.static(path.join(__dirname, '..', 'frontend')));
+}
 
 // 404 handler for everything else
 app.use((req, res) => {

@@ -190,7 +190,7 @@ test('7: node server.js from backend/ with no DATABASE_URL connects, and the sch
 });
 
 test('8: production keeps running when only the schema is out of date (exit stays tied to URL and connection)', async () => {
-  const server = startServer({ port: 3938, env: { NODE_ENV: 'production', ALLOW_LOCAL_DATABASE_URL: 'true', DATABASE_SSL: 'false', DATABASE_URL: undefined } });
+  const server = startServer({ port: 3938, env: { NODE_ENV: 'production', ORIGIN_SECRET: 'test-origin-secret-for-automated-tests-0001', ALLOW_LOCAL_DATABASE_URL: 'true', DATABASE_SSL: 'false', DATABASE_URL: undefined } });
   try {
     assert.ok(await server.waitFor(/Server running on port 3938/), `server did not start: ${redact(server.text.slice(0, 600))}`);
     await new Promise((r) => setTimeout(r, 300));

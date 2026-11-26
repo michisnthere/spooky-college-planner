@@ -164,6 +164,16 @@ This implements requirements section 3.6, and replaces the blurred and soft deta
 - `parallax.js` rounds every layer offset to a whole art pixel (`PIXEL = 4`), so the scenery never shimmers.
 - Everything stays in the reduced-motion block.
 
+### 3.7 Easter Eggs: Owner Decisions
+
+These are the owner's answers to the task 58 questions for requirements section 3.8. Task 66 expands this section with the component design.
+
+- **Setting**: a small pixel-style toggle in the page header on both `index.html` and `deadlines.html`. It is on by default for new visitors.
+- **Frequency**: the scheduler checks every 30 seconds with a 15% chance per check. At least 2 minutes must pass after the previous event ends or is dismissed before another can start.
+- **Scope of "jumpscare"**: every event stays in the background behind interactive content. Nothing ever covers the screen or the foreground.
+- **Easter egg tombstones**: 3 decorative, unlabeled tombstones in the graveyard scenery, each with its own hidden pixel-art animation: a skeleton hand pops up from the dirt, waves and sinks back; a ghost rises out of the stone and floats away; bats fly out. Each is keyboard-focusable with an accessible label. College, Add College and Deadline Tracker tombstones are unchanged.
+- **Sound**: in scope. An opt-in sound toggle sits next to the events toggle in the header. It is off by default and plays sound only after a user gesture.
+
 ## 4. Backend Architecture
 
 ### 4.1 API Endpoints
@@ -328,6 +338,7 @@ spooky-college-planner/
 │   │   └── animations.css (zombie, reveal, rumble, fog, reduced motion)
 │   ├── fonts/ (self-hosted woff2: Silkscreen, Pixelify Sans, Plus Jakarta Sans)
 │   ├── assets/ (pixel-art SVG sprites, see section 3.6)
+│   ├── vercel.json (Vercel hosting: security headers, /api proxy to Render with x-origin-secret)
 │   └── js/
 │       ├── app.js (main app controller)
 │       ├── api/
@@ -345,24 +356,25 @@ spooky-college-planner/
 │           ├── parallax.js (scenery layers)
 │           └── wobble.js (tap rumble on touch screens)
 ├── backend/
-│   ├── server.js (Express setup, routes, static frontend)
+│   ├── server.js (Express setup, routes, origin-secret check; static frontend outside production only)
 │   ├── routes/ (colleges, checklist, applications, deadlines, lookup, students)
 │   ├── controllers/ (one per route file)
 │   ├── middleware/
 │   │   ├── errorHandler.js
 │   │   ├── cors.js
-│   │   └── security.js (helmet, rate limits)
+│   │   ├── originSecret.js (x-origin-secret check, req.viaVercel)
+│   │   └── security.js (helmet, rate limits keyed on the visitor IP)
 │   ├── db/
 │   │   ├── connection.js (PostgreSQL pool, DATABASE_SSL, testConnection, pingDatabase, checkSchema)
 │   │   ├── errors.js (DatabaseUnavailableError, wrapError, sendError)
-│   │   ├── startupChecks.js (checkDatabaseUrl, decideStart)
+│   │   ├── startupChecks.js (checkDatabaseUrl, checkOriginSecret, decideStart)
 │   │   ├── init.js, schema.sql, migrate-*.js (migrate-majors-checklist.js is npm run db:migrate)
 │   │   └── testConnection.js
 │   ├── utils/ (dates.js, states.js, majors.js)
 │   └── config/ (env.js, .env.example)
 ├── tests/ (node --test, jsdom, a live backend for the API tests)
-├── render.yaml (Render blueprint)
-├── DEPLOY.md (Render steps)
+├── render.yaml (Render blueprint: API service and database)
+├── DEPLOY.md (Vercel and Render steps)
 └── package.json
 ```
 
@@ -374,7 +386,7 @@ spooky-college-planner/
 2. Configure PostgreSQL locally.
 3. Copy `backend/config/.env.example` to `.env` in the project root and fill it in.
 4. Create the tables with `npm run db:init`. On a database created before majors and the checklist, back it up and run `npm run db:migrate` (section 5.3).
-5. Start the server with `npm start` (port 3000, or `PORT`). Express also serves the frontend, so open http://localhost:3000/.
+5. Start the server with `npm start` (port 3000, or `PORT`). Outside production Express also serves the frontend, so open http://localhost:3000/. Leave `ORIGIN_SECRET` unset locally, because the local pages send no `x-origin-secret` header.
 6. Run the tests with `npm test`.
 
 ### 7.2 Environment Variables
@@ -386,6 +398,7 @@ COLLEGE_SCORECARD_API_KEY=your_api_key_here
 NODE_ENV=development                # production turns on trust proxy and the startup checks below
 PORT=3000                           # the host sets this in production
 CORS_ORIGIN=                        # optional, extra allowed origins, comma separated
+# ORIGIN_SECRET=<64 hex characters>  # production: required, at least 32 characters, same value as in Vercel; unset locally
 RATE_LIMIT_MAX / RATE_LIMIT_LOOKUP_MAX / RATE_LIMIT_WINDOW_MS
 RATE_LIMIT_STUDENTS_MAX / RATE_LIMIT_STUDENTS_WINDOW_MS
 # ALLOW_LOCAL_DATABASE_URL=true     # tests only; never set on Render
@@ -394,15 +407,17 @@ RATE_LIMIT_STUDENTS_MAX / RATE_LIMIT_STUDENTS_WINDOW_MS
 **Env loading.** `backend/config/env.js` exports `loadEnv()`, which loads `<root>/.env` and then `backend/config/.env` by absolute path (built from `__dirname`), so the settings are the same whatever directory the server or a script starts from. dotenv never overrides a value already in `process.env`, so values from the Render dashboard or Blueprint win. It runs once per process and returns the paths of the files that existed, never their values. It is the first statement of `server.js`, `connection.js` (before the pool is created), `init.js`, `testConnection.js` and every `migrate-*.js` script. On Render neither file exists, because both are git-ignored.
 
 **Startup order** (`startServer()` in `server.js`):
-1. `decideStart(process.env)` runs `checkDatabaseUrl()` from `backend/db/startupChecks.js`, a pure function. It refuses an unset or blank `DATABASE_URL` ("DATABASE_URL is not set. Set it to the Internal Database URL of spooky-planner-db."), an unparsable one ("DATABASE_URL is not a valid connection URL."), one with no host, and one whose host is `localhost`, `127.0.0.1` or `::1` after lowercasing and removing brackets and a trailing dot ("DATABASE_URL points at localhost (<host>). ..."). Messages name the host at most, never the user, password or URL. `ALLOW_LOCAL_DATABASE_URL=true` skips only the local-host rule, and in production it logs "ALLOW_LOCAL_DATABASE_URL is set. Do not use it on Render."
+1. `decideStart(process.env)` runs `checkDatabaseUrl()` from `backend/db/startupChecks.js`, a pure function. It refuses an unset or blank `DATABASE_URL` ("DATABASE_URL is not set. Set it to the Internal Database URL of spooky-planner-db."), an unparsable one ("DATABASE_URL is not a valid connection URL."), one with no host, and one whose host is `localhost`, `127.0.0.1` or `::1` after lowercasing and removing brackets and a trailing dot ("DATABASE_URL points at localhost (<host>). ..."). Messages name the host at most, never the user, password or URL. `ALLOW_LOCAL_DATABASE_URL=true` skips only the local-host rule, and in production it logs "ALLOW_LOCAL_DATABASE_URL is set. Do not use it on Render." After the URL, `checkOriginSecret()` refuses an unset or blank `ORIGIN_SECRET` ("ORIGIN_SECRET is not set. ...") and one shorter than 32 characters after trimming ("ORIGIN_SECRET is shorter than 32 characters. ..."). Its messages never contain the value. Outside production an unset secret is normal and gives no warning; a short one gives a warning.
 2. In production a failed check writes the message to stderr and exits with code 1 before the port opens. Outside production the server warns (no warning for a localhost URL) and continues.
 3. `testConnection()` logs `Database: <host>/<database> (TLS: off|require|verify)`, then "Database connection successful" or "Database connection failed" with "Check DATABASE_URL. Env files loaded: <paths or none>." In production a failure exits with code 1 ("Exiting: the database connection failed in production.") without listening.
 4. After a successful connection, `checkSchema()` warns when the schema is out of date (section 5.3).
 5. Only then `app.listen(PORT, '0.0.0.0')`. Outside production the server listens whatever the result of steps 1 to 4.
 
-### 7.3 Deployment (Render, single host)
+### 7.3 Deployment (frontend on Vercel, API and database on Render)
 
-One Render web service runs Express, which serves both the API and the frontend, with a Render PostgreSQL database. `render.yaml` describes both, with `DATABASE_URL` taken from the database and `COLLEGE_SCORECARD_API_KEY` entered in the dashboard. The API client uses relative URLs, so no CORS setup is needed. `DATABASE_URL` comes from `fromDatabase: spooky-planner-db` (`property: connectionString`, the Internal Database URL) and must not be overridden in the dashboard; `NODE_ENV=production` and `DATABASE_SSL=false`. The health check path is `/api/ready`, so Render waits for the database before routing traffic to a new deploy and marks an instance unhealthy when the database goes away. In production the server refuses to start with a missing or local `DATABASE_URL` or a failed connection test, so a misconfigured deploy fails instead of serving errors. `render.yaml` never sets `ALLOW_LOCAL_DATABASE_URL` and has no `preDeployCommand` (free plan). `DEPLOY.md` has the steps: run `npm run db:init` once, then `npm run db:migrate` before or with the deploy that adds majors and the checklist. Steps that need the Render account (checking `DATABASE_URL` in the Environment tab, running the migration against Render, "Deploy latest commit") are manual steps for the owner.
+Vercel hosts `frontend/` as plain static files with no build (Root Directory `frontend`, Framework Preset "Other"). `frontend/vercel.json` uses `routes` only, because `routes` cannot be combined with `rewrites` or `headers`: a first route for every path adds the security headers with `continue: true`, the `/api/(.*)` route forwards to `https://spooky-college-planner.onrender.com/api/$1` with a `request.headers` transform that sets `x-origin-secret` from the Vercel environment variable `ORIGIN_SECRET`, and `{ "handle": "filesystem" }` serves the files. `op: set` replaces any header the visitor sent, so the secret cannot be supplied from outside. The API client uses relative URLs, so the browser only talks to its own Vercel domain and no CORS setup is needed. Preview deployments work the same way when `ORIGIN_SECRET` is set for the Preview environment, and they share the production API and database.
+
+One Render web service runs the Express API, with a Render PostgreSQL database. In production Express serves no static files, so `/` on Render returns the JSON 404. Outside production it serves `frontend/` for local development. `render.yaml` describes the service and the database, with `DATABASE_URL` taken from the database and `COLLEGE_SCORECARD_API_KEY` and `ORIGIN_SECRET` entered in the dashboard (`sync: false`). `DATABASE_URL` comes from `fromDatabase: spooky-planner-db` (`property: connectionString`, the Internal Database URL) and must not be overridden in the dashboard; `NODE_ENV=production` and `DATABASE_SSL=false`. The health check path is `/api/ready`, so Render waits for the database before routing traffic to a new deploy and marks an instance unhealthy when the database goes away. In production the server refuses to start with a missing or local `DATABASE_URL`, a missing or short `ORIGIN_SECRET`, or a failed connection test, so a misconfigured deploy fails instead of serving errors. `render.yaml` never sets `ALLOW_LOCAL_DATABASE_URL` and has no `preDeployCommand` (free plan). `DEPLOY.md` has the steps: run `npm run db:init` once, then `npm run db:migrate` before or with the deploy that adds majors and the checklist. Steps that need the Render or Vercel account (checking `DATABASE_URL` in the Environment tab, running the migration against Render, "Deploy latest commit", creating the Vercel project, setting `ORIGIN_SECRET` on both) are manual steps for the owner. When moving from the old single-host deploy, `ORIGIN_SECRET` goes on Render before the new code is pushed, because the new code exits at start without it. A visitor's student ID lives in localStorage, which belongs to one domain, so saved colleges from the `onrender.com` site do not appear on the Vercel domain.
 
 ## 8. Error Handling & Validation
 
@@ -446,10 +461,11 @@ One Render web service runs Express, which serves both the API and the frontend,
 ## 10. Security Considerations
 
 - **Input validation**: Sanitize user inputs (college names, dates, states). College names are written to the page with `textContent`, never `innerHTML`.
-- **CORS**: The frontend is served by the same host, so same-origin requests work without configuration. `CORS_ORIGIN` lists any extra allowed origins.
-- **Security headers**: helmet with a content security policy that allows only the app's own scripts, styles, fonts and images (`'self'`, plus `data:` images and inline styles set at runtime). `upgrade-insecure-requests` is on in production.
-- **Rate limiting**: express-rate-limit, counted in memory per client IP. A general limit on `/api`, a tighter one on `/api/lookup`, and the tightest on `POST /api/students`. Over the limit returns 429 with the code `RATE_LIMITED`. `trust proxy` is set to one hop in production, so the limits see the real client IP.
-- **Environment secrets**: Keep API keys and the database URL in `.env` or the host's settings, never in git. Logs show only the database host and name.
+- **CORS**: The browser calls `/api` on its own Vercel domain and Vercel forwards it, so the requests are same-origin and need no configuration. Locally, Express serves the pages and the API from one host. `CORS_ORIGIN` lists any extra allowed origins.
+- **Origin secret**: `backend/middleware/originSecret.js` runs on `/api` after `/api/health` and `/api/ready` and before the rate limiters. When `ORIGIN_SECRET` is set, a request without a matching `x-origin-secret` header gets 403 `{ success: false, error: 'Forbidden', code: 'FORBIDDEN_ORIGIN' }`, and a matching one is marked `req.viaVercel = true`. The header and the secret are compared as SHA-256 digests with `crypto.timingSafeEqual`, so any length is safe. The secret is read once at startup, and rejected requests are logged without the header value or the query string. With it unset (local development only) every request passes.
+- **Security headers**: helmet with a content security policy that allows only the app's own scripts, styles, fonts and images (`'self'`, plus `data:` images and inline styles set at runtime). `upgrade-insecure-requests` is on in production. On Vercel the pages get the same headers from `frontend/vercel.json`, and `tests/vercel-config.test.js` checks that they match helmet's production headers directive for directive.
+- **Rate limiting**: express-rate-limit, counted in memory per client IP. A general limit on `/api`, a tighter one on `/api/lookup`, and the tightest on `POST /api/students`. Over the limit returns 429 with the code `RATE_LIMITED`. `trust proxy` is set to one hop in production. For a request marked `req.viaVercel`, the limits count the leftmost `X-Forwarded-For` entry, which Vercel sets to the visitor's IP, so visitors do not share Vercel's address. Every other request, or one whose leftmost entry is not a valid IP, uses `req.ip`. Both go through `ipKeyGenerator`, which groups IPv6 addresses by /56. A spoofed `X-Forwarded-For` without the secret is refused before any limit runs.
+- **Environment secrets**: Keep API keys, the database URL and `ORIGIN_SECRET` in `.env` or the host's settings, never in git. Logs show only the database host and name.
 - **SQL injection prevention**: Use parameterized queries with the pg library.
 - **Known limitation, no login**: anyone with a student UUID can read and change that student's data. The UUID is random and stays in the browser's localStorage, so it works like a secret link, but it is not access control. User authentication is listed under future enhancements.
 

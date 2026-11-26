@@ -51,7 +51,7 @@ test('production start through a proxy logs the checks in order, and the first a
   url.hostname = '127.0.0.1';
   url.port = String(proxyPort);
 
-  const env = { ...process.env, PORT: String(PORT), NODE_ENV: 'production', ALLOW_LOCAL_DATABASE_URL: 'true', DATABASE_SSL: 'false', DATABASE_URL: url.toString() };
+  const env = { ...process.env, PORT: String(PORT), NODE_ENV: 'production', ORIGIN_SECRET: 'test-origin-secret-for-automated-tests-0001', ALLOW_LOCAL_DATABASE_URL: 'true', DATABASE_SSL: 'false', DATABASE_URL: url.toString() };
   for (const key of ['RATE_LIMIT_MAX', 'RATE_LIMIT_LOOKUP_MAX', 'RATE_LIMIT_STUDENTS_MAX', 'E2E_LIVE', 'E2E_API_BASE_URL']) delete env[key];
   // The port must be free, or another server would answer the first request.
   const inUse = await new Promise((resolve) => {
