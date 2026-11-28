@@ -9,7 +9,7 @@ const { pathToFileURL } = require('node:url');
 const { JSDOM } = require('jsdom');
 const { createBackend, localDate } = require('./support/backend');
 
-const FRONTEND = path.join(__dirname, '..', 'frontend');
+const FRONTEND = path.join(__dirname, '..', 'public');
 const api = createBackend(3923);
 const BASE = 'http://127.0.0.1:3923';
 const MISSING_ID = '00000000-0000-4000-8000-000000000000';

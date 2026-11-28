@@ -11,7 +11,7 @@ require('../config/env').loadEnv();
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { pool, describeTarget } = require('./connection');
+const { createMigrationPool, describeTarget, redactCredentials, requireUnpooledUrl } = require('./connection');
 
 // Tables are resolved through search_path, so the queries only look at the current schema.
 const collegeColumns = async (client) => {
@@ -32,9 +32,25 @@ const countColleges = async (client) =>
 
 const run = async () => {
   const reportOnly = process.argv.includes('--report');
-  const client = await pool.connect();
+  // Connects through the unpooled URL, never the runtime pool.
+  const target = requireUnpooledUrl();
+  if (!target.ok) {
+    console.error(target.message);
+    process.exitCode = 1;
+    return;
+  }
+  const pool = createMigrationPool(target.url);
+  let client;
   try {
-    console.log(`Database: ${describeTarget()}`);
+    client = await pool.connect();
+  } catch (error) {
+    console.error(`Migration failed: ${redactCredentials(error.message, target.url)}`);
+    process.exitCode = 1;
+    await pool.end();
+    return;
+  }
+  try {
+    console.log(`Database: ${describeTarget(target.url)} (via ${target.variable})`);
     const columns = await collegeColumns(client);
     if (columns.size === 0) throw new Error('colleges table not found. Run npm run db:init first.');
 
@@ -86,7 +102,7 @@ const run = async () => {
     console.log('colleges.acceptance_rate is dropped');
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
-    console.error(`Migration failed: ${error.message}`);
+    console.error(`Migration failed: ${redactCredentials(error.message, target.url)}`);
     process.exitCode = 1;
   } finally {
     client.release();

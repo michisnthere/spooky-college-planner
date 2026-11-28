@@ -1,8 +1,8 @@
 // backend/config/env.js
 // Loads env files by absolute path, so the settings do not depend on the working directory.
 // Order: <root>/.env, then backend/config/.env. Values already in process.env always win
-// (dotenv never overrides), so Render dashboard and Blueprint values take precedence.
-// On Render neither file exists (both are git-ignored).
+// (dotenv never overrides), so values set in the Vercel project take precedence.
+// On Vercel neither file exists (both are git-ignored).
 const fs = require('fs');
 const path = require('path');
 const dotenv = require('dotenv');

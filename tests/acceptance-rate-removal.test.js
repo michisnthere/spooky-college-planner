@@ -220,7 +220,7 @@ test.describe('live API', () => {
 const { pathToFileURL } = require('node:url');
 const { JSDOM } = require('jsdom');
 
-const FRONTEND = path.join(ROOT, 'frontend');
+const FRONTEND = path.join(ROOT, 'public');
 const TEXT_FILE = /\.(html|js|css|svg|json|md|txt)$/i;
 
 const dom = new JSDOM(fs.readFileSync(path.join(FRONTEND, 'index.html'), 'utf8'), { pretendToBeVisual: true });

@@ -58,65 +58,75 @@ test('connection.js describeTarget handles a missing or malformed URL without th
   }
 });
 
-// ---- Task 3.16: DEPLOY.md manual Render steps and .env.example setups ----
+// ---- DEPLOY.md Vercel and Neon steps (vercel-clerk-accounts task 5.1; replaces the task 3.16 Render checks) ----
 const section = (doc, heading) => {
   const start = doc.indexOf(`## ${heading}`);
   if (start === -1) return null;
   const next = doc.indexOf('\n## ', start + 3);
   return doc.slice(start, next === -1 ? undefined : next);
 };
-const MANUAL = 'Fix the ECONNREFUSED error on Render (manual steps)';
 
-test('DEPLOY.md has the manual Render section, marked as user steps the agent does not perform', () => {
-  const s = section(read('DEPLOY.md'), MANUAL);
-  assert.ok(s, `missing section "${MANUAL}"`);
-  assert.match(s, /manual steps for you/i);
-  assert.match(s, /Render account/);
-  assert.match(s, /agent does not perform them/);
-});
-
-test('manual section lists steps 1 to 8 in order with the required checks', () => {
-  const s = section(read('DEPLOY.md'), MANUAL);
-  const nums = [...s.matchAll(/^(\d+)\. /gm)].map((m) => Number(m[1]));
-  assert.deepEqual(nums, [1, 2, 3, 4, 5, 6, 7, 8]);
-  // Step 2 is the Environment-tab host check
-  const step2 = /^2\. (.*)$/m.exec(s)[1];
-  assert.match(step2, /Environment/);
-  assert.match(step2, /DATABASE_URL` host/);
-  for (const h of ['`localhost`', '`127.0.0.1`', '`::1`']) assert.ok(step2.includes(h), `step 2 does not name ${h}`);
-  for (const word of ['NODE_ENV=production', 'DATABASE_SSL=false', '/api/ready', 'npm run db:migrate', 'DATABASE_SSL=true',
-    'Deploy latest commit', 'git log -1 --format=%h', 'Database connection successful', 'Remove-Item Env:DATABASE_URL, Env:DATABASE_SSL']) {
-    assert.ok(s.includes(word), `manual section does not mention "${word}"`);
+test('DEPLOY.md copy section: pg_dump from the Render External URL, pg_restore into Neon, four row counts', () => {
+  const s = section(read('DEPLOY.md'), '2. ');
+  assert.ok(s, 'missing section 2');
+  assert.match(s, /External Database URL/);
+  assert.match(s, /pg_dump --no-owner --no-privileges -Fc /);
+  assert.match(s, /pg_restore --no-owner --no-privileges /);
+  assert.match(s, /DATABASE_URL_UNPOOLED/);
+  for (const t of ['students', 'colleges', 'applications', 'college_checklist_items']) {
+    assert.match(s, new RegExp(`count\\(\\*\\) FROM ${t}\\b`), `row count query misses ${t}`);
   }
+  assert.match(s, /onrender\.com/);
+  assert.match(s, /do not carry over/);
 });
 
-test('edge: the migration step comes before the redeploy, and init comes before migrate', () => {
-  const s = section(read('DEPLOY.md'), MANUAL);
-  assert.ok(s.indexOf('npm run db:init') < s.indexOf('npm run db:migrate', s.indexOf('npm run db:init')));
-  assert.ok(s.lastIndexOf('npm run db:migrate') < s.indexOf('Deploy latest commit'), 'migrate must come before the redeploy');
-  const s4 = section(read('DEPLOY.md'), '4. ');
-  assert.ok(s4.indexOf('npm run db:init') < s4.indexOf('npm run db:migrate'), 'section 4 runs init then migrate');
+test('DEPLOY.md retire section requires both the Render web service and the database', () => {
+  const s = section(read('DEPLOY.md'), '8. ');
+  assert.ok(s, 'missing section 8');
+  assert.match(s, /Delete Web Service/);
+  assert.match(s, /Delete Database/);
+  assert.match(s, /only when both/);
+  assert.match(s, /Deleting only one of them does not count/);
+  assert.ok(s.indexOf('smoke test') < s.indexOf('Delete Web Service'), 'retirement must follow the smoke test');
 });
 
-test('DEPLOY.md: health check is /api/ready, section 3 notes, section 5 checks, local Render section', () => {
+test('edge: copy comes before init, init comes before migrate, and the restored order runs the dedupe first', () => {
   const doc = read('DEPLOY.md');
-  assert.match(section(doc, '2. '), /health check path `\/api\/ready`/);
+  assert.ok(doc.indexOf('## 2. ') < doc.indexOf('## 3. ') && doc.indexOf('## 3. ') < doc.indexOf('## 5. '),
+    'copy, then migrate, then create the project');
   const s3 = section(doc, '3. ');
-  assert.match(s3, /refuses to start when it is unset or points at `localhost`, `127\.0\.0\.1` or `::1`/);
-  assert.match(s3, /`ALLOW_LOCAL_DATABASE_URL` \| \(never set on Render; tests only\)/);
-  const s5 = section(doc, '5. ');
-  for (const w of ['/api/health', '"status": "Server is running"', '"environment": "production"', '/api/ready', '"database": "ok"', 'last log line']) {
-    assert.ok(s5.includes(w), `section 5 does not mention ${w}`);
+  assert.ok(s3.indexOf('npm run db:init') < s3.indexOf('npm run db:migrate'), 'new install runs init then migrate');
+  const restored = s3.slice(s3.indexOf('Database restored from Render'));
+  assert.ok(restored.indexOf('migrate-unique-application.js') < restored.indexOf('npm run db:init'),
+    'restored database removes duplicates before init adds the unique index');
+  for (const c of ['npm run db:migrate:rate-limit', 'node backend/db/migrate-full-state-names.js', 'node backend/db/migrate-unique-application.js']) {
+    assert.ok(s3.includes(c), `section 3 does not run ${c}`);
   }
-  const local = section(doc, 'Local development against the Render database');
-  assert.ok(local, 'missing local Render section');
-  assert.match(local, /External Database URL/);
-  assert.match(local, /DATABASE_SSL=true/);
-  assert.match(local, /restore the localhost URL/);
+});
+
+test('DEPLOY.md: env table, Clerk marked Stage 2, deploy checks, local development', () => {
+  const doc = read('DEPLOY.md');
+  const s4 = section(doc, '4. ');
+  for (const v of ['DATABASE_URL', 'DATABASE_URL_UNPOOLED', 'PG_POOL_MAX', 'NODE_ENV']) {
+    assert.match(s4, new RegExp(`^\\| \`${v}\` \\|.*\\| 1 \\|$`, 'm'), `${v} is not a Stage 1 table row`);
+  }
+  for (const v of ['CLERK_SECRET_KEY', 'CLERK_PUBLISHABLE_KEY']) {
+    assert.match(s4, new RegExp(`^\\| \`${v}\` \\|.*\\| 2 \\|$`, 'm'), `${v} is not marked Stage 2`);
+  }
+  assert.match(s4, /`ALLOW_LOCAL_DATABASE_URL` \| Tests only/);
+  const s6 = section(doc, '6. ');
+  for (const w of ['/api/health', '"status": "Server is running"', '"environment": "production"', '/api/ready', '"database": "ok"',
+    'CONFIG_ERROR', 'api/index.js', 'sync-vercel-headers.js --check']) {
+    assert.ok(s6.includes(w), `section 6 does not mention ${w}`);
+  }
+  const local = section(doc, 'Local development');
+  assert.ok(local, 'missing local development section');
+  assert.match(local, /npm run dev/);
+  assert.match(local, /DATABASE_SSL=false/);
 });
 
 test('smoke test has no acceptance rate and covers majors and the checklist', () => {
-  const smoke = section(read('DEPLOY.md'), '6. ');
+  const smoke = section(read('DEPLOY.md'), '7. ');
   assert.equal(/acceptance/i.test(smoke), false, 'smoke test still mentions acceptance rate');
   assert.match(smoke, /fills in location and state/);
   assert.match(smoke, /Add two majors, reload, open the detail view and see both majors/);
@@ -129,12 +139,15 @@ test('edge: DEPLOY.md holds no connection string with credentials', () => {
   assert.equal(doc.includes(pwOf('.env')), false, 'DEPLOY.md contains the real password');
 });
 
+// vercel-clerk-accounts task 5.2: Setup 2 is a Neon branch instead of the Render External Database URL.
 test('.env.example documents both setups and the production refusal', () => {
   const ex = read('backend/config/.env.example');
   assert.match(ex, /^DATABASE_SSL=false$/m);
-  assert.match(ex, /^# DATABASE_SSL=true$/m);
-  assert.match(ex, /External Database URL/);
+  assert.match(ex, /Setup 2, local development against a Neon branch/);
+  assert.match(ex, /^# DATABASE_URL=<pooled URL of your Neon branch>$/m);
   assert.match(ex, /Production refuses to start when DATABASE_URL is unset or points at localhost/);
+  // The origin-secret variable is covered by tests/vercel-config.test.js, which scans backend/.
+  assert.equal(/Render|render\.yaml|onrender\.com/.test(ex), false, '.env.example still mentions Render');
 });
 
 test('edge: ALLOW_LOCAL_DATABASE_URL is documented as tests only and only appears commented out', () => {

@@ -10,7 +10,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { JSDOM } = require('jsdom');
 
-const FRONTEND = path.join(__dirname, '..', 'frontend');
+const FRONTEND = path.join(__dirname, '..', 'public');
 const read = (...parts) => fs.readFileSync(path.join(FRONTEND, ...parts), 'utf8');
 const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 const style = stripComments(read('css', 'style.css'));

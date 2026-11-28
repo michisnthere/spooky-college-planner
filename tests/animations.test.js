@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const FRONTEND = path.join(__dirname, '..', 'frontend');
+const FRONTEND = path.join(__dirname, '..', 'public');
 const read = (rel) => fs.readFileSync(path.join(FRONTEND, rel), 'utf8');
 const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 

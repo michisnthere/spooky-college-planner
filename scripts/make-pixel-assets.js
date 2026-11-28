@@ -1,5 +1,5 @@
 // scripts/make-pixel-assets.js
-// Draws every pixel-art SVG in frontend/assets/ from code, so the art stays on one pixel grid and
+// Draws every pixel-art SVG in public/assets/ from code, so the art stays on one pixel grid and
 // can be rebuilt at any time. Run with: npm run assets
 // One grid cell is one "art pixel". The SVG files are written at 4 CSS px per cell (SCALE), with
 // shape-rendering="crispEdges", so every edge is hard. Colours are fixed palette entries, and the
@@ -10,7 +10,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const OUT = process.env.ASSET_OUT_DIR || path.join(__dirname, '..', 'frontend', 'assets');
+const OUT = process.env.ASSET_OUT_DIR || path.join(__dirname, '..', 'public', 'assets');
 const SCALE = 4;
 
 // ---------------------------------------------------------------------------

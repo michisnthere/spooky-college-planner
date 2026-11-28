@@ -7,7 +7,7 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 
 const ROOT = path.join(__dirname, '..');
-const FRONTEND_JS = path.join(ROOT, 'frontend', 'js');
+const FRONTEND_JS = path.join(ROOT, 'public', 'js');
 const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), 'utf8');
 
 function walkJs(dir) {
@@ -51,7 +51,7 @@ function topLevelBlocks(css) {
 }
 
 test('every @keyframes in animations.css animates only transform and opacity', () => {
-  const keyframes = topLevelBlocks(read('frontend', 'css', 'animations.css'))
+  const keyframes = topLevelBlocks(read('public', 'css', 'animations.css'))
     .filter((block) => block.prelude.startsWith('@keyframes'));
   assert.ok(keyframes.length >= 5, 'expected the zombie, reveal, defeat, dirt, and fade keyframes');
 
@@ -121,7 +121,7 @@ test('every exported function in frontend/js has a JSDoc block directly above it
 test('index.html and deadlines.html declare a device-width viewport for the 375px layout', () => {
   for (const page of ['index.html', 'deadlines.html']) {
     assert.match(
-      read('frontend', page),
+      read('public', page),
       /<meta name="viewport" content="width=device-width, initial-scale=1\.0">/,
       `${page} is missing the responsive viewport meta tag`,
     );
@@ -129,7 +129,7 @@ test('index.html and deadlines.html declare a device-width viewport for the 375p
 });
 
 test('style.css uses only the single 768px breakpoint (requirements section 4)', () => {
-  const css = read('frontend', 'css', 'style.css');
+  const css = read('public', 'css', 'style.css');
   const breakpoints = [...css.matchAll(/@media\s*\(([^)]*)\)/g)].map((m) => m[1].replace(/\s+/g, ' ').trim());
   assert.ok(breakpoints.length >= 1, 'expected at least one media query');
   for (const query of breakpoints) {

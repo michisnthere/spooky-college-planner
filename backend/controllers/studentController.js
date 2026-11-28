@@ -14,7 +14,7 @@ const createStudent = async () => {
     );
     return result.rows[0];
   } catch (error) {
-    // The full driver error goes to the server log, so the cause shows up in the Render logs.
+    // The full driver error goes to the server log, so the cause shows up in the Vercel function logs.
     // The client only gets "The database is unavailable right now" or "Failed to create student: ...".
     console.error('Failed to create student:', isDatabaseUnavailable(error) && error.cause ? error.cause : error);
     throw wrapError(error, 'Failed to create student: ');

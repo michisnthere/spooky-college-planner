@@ -17,7 +17,7 @@ const { promisify } = require('node:util');
 const { JSDOM } = require('jsdom');
 
 const execFileAsync = promisify(execFile);
-const FRONTEND = path.join(__dirname, '..', 'frontend');
+const FRONTEND = path.join(__dirname, '..', 'public');
 const STORAGE_KEY = 'spooky-planner.studentId';
 const TOTAL_DAYS = 120;
 

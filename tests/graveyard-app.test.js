@@ -10,7 +10,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { JSDOM } = require('jsdom');
 
-const FRONTEND = path.join(__dirname, '..', 'frontend');
+const FRONTEND = path.join(__dirname, '..', 'public');
 const html = fs.readFileSync(path.join(FRONTEND, 'index.html'), 'utf8');
 const appUrl = pathToFileURL(path.join(FRONTEND, 'js', 'app.js')).href;
 

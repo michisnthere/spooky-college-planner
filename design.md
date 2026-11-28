@@ -110,19 +110,19 @@ Each tombstone is a single element with a shape modifier class, for example `.to
 
 These features implement requirements section 3.5. Their structure (scenery layers, parallax module, wobble, fog layers, gate rule) is still current. Their look was replaced by the pixel-art redesign in section 3.6: the fonts, the blur, the soft shadows and the smooth SVG art described below are no longer used. They are CSS, small SVG files and small vanilla JavaScript modules. There are no new runtime dependencies.
 
-- **Fonts**: Fraunces for headers and large text, Plus Jakarta Sans for body and small text. `--font-display` is `"Fraunces", Georgia, "Times New Roman", serif` and `--font-body` is `"Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`. Both are variable woff2 files in `frontend/fonts/`, declared with `@font-face` and `font-display: swap`. They are served from the same origin, so the content security policy (`font-src 'self'`) needs no change. `body` uses `--font-body`. `h1` to `h4` and `.tombstone` use `--font-display`.
+- **Fonts**: Fraunces for headers and large text, Plus Jakarta Sans for body and small text. `--font-display` is `"Fraunces", Georgia, "Times New Roman", serif` and `--font-body` is `"Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`. Both are variable woff2 files in `public/fonts/`, declared with `@font-face` and `font-display: swap`. They are served from the same origin, so the content security policy (`font-src 'self'`) needs no change. `body` uses `--font-body`. `h1` to `h4` and `.tombstone` use `--font-display`.
 - **Text without an outline**: there is no white outline. `--text-shadow-bright` (a soft dark shadow, `0 1px 2px` at 0.75 opacity) is used on bright text over the dark sky: the header, tagline, back link, deadline lane labels and messages.
 - **Embossed text**: three variables built from layered `text-shadow`.
   - `--text-emboss`: bright text on the dark sky. A faint light edge above and a dark offset shadow below right. Used on the page title and the deadline page heading.
   - `--text-emboss-stone`: dark text on a stone. A light edge below and a dark edge above. Used on tombstone names.
   - `--text-emboss-parchment`: dialog titles. Light edge above, dark edge below, so the letters look pressed in.
 - **Parallax**: a fixed `.scenery` container is the first child of `<body>` on both pages. It has `z-index: 0`, `pointer-events: none` and `aria-hidden="true"`. `.main-content` has `z-index: 1`, so the page paints above it.
-  - Layers, far to near, with `data-parallax-speed`: moon 0.03 (CSS disc and craters, built from two pseudo-elements), clouds 0.08, hills 0.15, trees and graveyard silhouettes 0.3. The clouds, hills and trees are SVG files in `frontend/assets/`.
+  - Layers, far to near, with `data-parallax-speed`: moon 0.03 (CSS disc and craters, built from two pseudo-elements), clouds 0.08, hills 0.15, trees and graveyard silhouettes 0.3. The clouds, hills and trees are SVG files in `public/assets/`.
   - The tiled layers are one tile (1200, 1600 and 1400 px) wider than the screen. `parallax.js` moves them by `scroll * speed` and wraps the result with a modulo of the tile width, so the artwork never runs out. The moon has no tile and stops at 80 px of sideways travel. Vertical travel stops at 120 px, which is why the layers extend `--scenery-overscan` (8rem) below the screen.
-  - `frontend/js/ui/parallax.js` adds the window scroll and `#graveyard.scrollLeft`. Scroll events do not bubble, so one capturing listener on the document hears both. Updates are batched with `requestAnimationFrame` and write `translate3d` only. With reduced motion on, the module leaves the layers at rest.
+  - `public/js/ui/parallax.js` adds the window scroll and `#graveyard.scrollLeft`. Scroll events do not bubble, so one capturing listener on the document hears both. Updates are batched with `requestAnimationFrame` and write `translate3d` only. With reduced motion on, the module leaves the layers at rest.
   - On the index page, `.main-content--graveyard` pushes the graveyard to the bottom of the screen, so the hills and trees stand directly behind it.
-- **Wobbly stones**: on `.tombstone:hover` and `:focus-visible`, the `stoneRumble` keyframe plays for 0.45s. It rotates the stone between -1.5 and 1.5 degrees (never beyond 2) with small `translateY` jolts, pivoting on `transform-origin: 50% 100%` so the base stays on the ground. The keyframe reads `--stone-lift`, which hover sets to `-6px`, so the stone stays raised while it rumbles. On touch screens `frontend/js/ui/wobble.js` adds `.tombstone--wobble` when a touch or pen click lands on a stone. That class plays the identical motion under the name `stoneRumbleTap`, so it restarts on every tap. The class is removed on `animationend`, with a 700 ms fallback timer kept per stone. Mouse clicks are ignored because hover covers them.
-- **Gate dividers**: `frontend/assets/gate-divider.svg` is one repeating unit (thin vertical bars, spearhead tips, a scrollwork medallion) drawn only in `#2E323E`. The bars are 24 units apart, including across the tile edge, so the tiles join without a seam. A global `hr` rule in style.css uses the file as a `repeat-x` background with no border, and adds a faint light edge so it shows on the dark sky. The pages have no `<hr>` today, so no dividers are placed. Any `<hr>` added later is styled with no extra markup.
+- **Wobbly stones**: on `.tombstone:hover` and `:focus-visible`, the `stoneRumble` keyframe plays for 0.45s. It rotates the stone between -1.5 and 1.5 degrees (never beyond 2) with small `translateY` jolts, pivoting on `transform-origin: 50% 100%` so the base stays on the ground. The keyframe reads `--stone-lift`, which hover sets to `-6px`, so the stone stays raised while it rumbles. On touch screens `public/js/ui/wobble.js` adds `.tombstone--wobble` when a touch or pen click lands on a stone. That class plays the identical motion under the name `stoneRumbleTap`, so it restarts on every tap. The class is removed on `animationend`, with a 700 ms fallback timer kept per stone. Mouse clicks are ignored because hover covers them.
+- **Gate dividers**: `public/assets/gate-divider.svg` is one repeating unit (thin vertical bars, spearhead tips, a scrollwork medallion) drawn only in `#2E323E`. The bars are 24 units apart, including across the tile edge, so the tiles join without a seam. A global `hr` rule in style.css uses the file as a `repeat-x` background with no border, and adds a faint light edge so it shows on the dark sky. The pages have no `<hr>` today, so no dividers are placed. Any `<hr>` added later is styled with no extra markup.
 - **Ground fog**: each stone has a `.tombstone__fog` span with `aria-hidden="true"`, created by `createFog()` in `tombstone.js` for college stones and written into `index.html` for the Add College and Deadline Tracker stones. It is wider than the stone (`left` and `right` of -25%), spills below the base, ignores the pointer, and is a blurred set of radial gradients (`filter: blur(7px)`, set once and never animated). The `fogDrift` keyframe moves it with `translateX` between -8% and 8% and fades the opacity between 0.75 and 1, over 24 seconds, alternating. Neighboring cards use negative `animation-delay` values so they drift out of step. A shared `.scenery__fog` strip behind the graveyard uses the same keyframe over 45 seconds.
 - **Constraints**: keyframes still animate only `transform` and `opacity`. The single 768px breakpoint still holds. Every new animated selector is listed in the `prefers-reduced-motion` block at the end of animations.css, which an automated test enforces.
 
@@ -147,7 +147,7 @@ This implements requirements section 3.6, and replaces the blurred and soft deta
 - The Plants vs. Zombies lawn stays, drawn in pixel art.
 
 **Pixel grid and art**
-- One art pixel is 4 CSS px (`--px`). Every sprite is an SVG file in `frontend/assets/`, drawn on an integer grid by `scripts/make-pixel-assets.js` (`npm run assets`) with `shape-rendering="crispEdges"`, and shown with `image-rendering: pixelated`. The tool uses fixed palettes and a seeded random generator, so a rerun writes identical files. A test regenerates the files into a temporary folder and compares them byte for byte.
+- One art pixel is 4 CSS px (`--px`). Every sprite is an SVG file in `public/assets/`, drawn on an integer grid by `scripts/make-pixel-assets.js` (`npm run assets`) with `shape-rendering="crispEdges"`, and shown with `image-rendering: pixelated`. The tool uses fixed palettes and a seeded random generator, so a rerun writes identical files. A test regenerates the files into a temporary folder and compares them byte for byte.
 - Files: `moon`, `clouds`, `hills`, `trees` (twisted trees, crosses, headstones, iron fence, ornamental gate, bushes, plants), `ground` (grass, flowers and a cobblestone path), `mist` and `mist-strip`, the stones (`stone-rounded` and its `-add`, `-deadline` and `-submitted` edge colours, `stone-slab`, `stone-pointed`, `stone-cross`, `stone-arched`, `stone-mini`), `stone-wear` (cracks, chips, moss), `gate-divider`, `lawn`, `zombie`, `sunflower`.
 - Hard edges everywhere: no `blur()`, no radial or conic gradients, no `border-radius`, and every shadow has a blur of 0. The sky and the header are flat colour bands (hard-stop linear gradients). Tests enforce all of this.
 
@@ -182,7 +182,7 @@ All routes are under `/api`. Any unknown `/api` path returns the JSON 404 envelo
 
 **Health and Readiness**
 - GET /api/health - Liveness: server status and environment. Does not touch the database. Not rate limited.
-- GET /api/ready - Readiness, and Render's health check path. Runs `SELECT 1` through `pingDatabase(2000)`. Returns 200 `{ success: true, status: 'ready', database: 'ok', timestamp }` when the database answers within 2 seconds, otherwise 503 `{ success: false, status: 'Database unavailable', code: 'DATABASE_UNAVAILABLE', database: 'unavailable', timestamp }`. Sends `Cache-Control: no-store`. Registered before the rate limiters, so it is never limited. The response never includes the error, host, user or URL; a failure logs "Readiness check failed for <host>/<database>". `/api/health` stays separate because test suites use it as a liveness signal while the database is intentionally down.
+- GET /api/ready - Readiness, used by the post-deploy smoke test in `DEPLOY.md`. Runs `SELECT 1` through `pingDatabase(2000)`. Returns 200 `{ success: true, status: 'ready', database: 'ok', timestamp }` when the database answers within 2 seconds, otherwise 503 `{ success: false, status: 'Database unavailable', code: 'DATABASE_UNAVAILABLE', database: 'unavailable', timestamp }`. Sends `Cache-Control: no-store`. Registered before the rate limiters, so it is never limited. The response never includes the error, host, user or URL; a failure logs "Readiness check failed for <host>/<database>". `/api/health` stays separate because test suites use it as a liveness signal while the database is intentionally down.
 
 **Students**
 - POST /api/students - Create an anonymous student. The browser stores the returned ID in localStorage. Has its own tight rate limit.
@@ -330,7 +330,7 @@ updated_at (timestamp)
 
 ```
 spooky-college-planner/
-├── frontend/
+├── public/
 │   ├── index.html
 │   ├── deadlines.html
 │   ├── css/
@@ -338,7 +338,6 @@ spooky-college-planner/
 │   │   └── animations.css (zombie, reveal, rumble, fog, reduced motion)
 │   ├── fonts/ (self-hosted woff2: Silkscreen, Pixelify Sans, Plus Jakarta Sans)
 │   ├── assets/ (pixel-art SVG sprites, see section 3.6)
-│   ├── vercel.json (Vercel hosting: security headers, /api proxy to Render with x-origin-secret)
 │   └── js/
 │       ├── app.js (main app controller)
 │       ├── api/
@@ -356,25 +355,30 @@ spooky-college-planner/
 │           ├── parallax.js (scenery layers)
 │           └── wobble.js (tap rumble on touch screens)
 ├── backend/
-│   ├── server.js (Express setup, routes, origin-secret check; static frontend outside production only)
+│   ├── app.js (Express app: middleware, config check on Vercel, rate limits, routes, 404 and error handlers; exported, never listens)
+│   ├── server.js (local run: static frontend outside production only, startup checks, app.listen)
 │   ├── routes/ (colleges, checklist, applications, deadlines, lookup, students)
 │   ├── controllers/ (one per route file)
 │   ├── middleware/
 │   │   ├── errorHandler.js
 │   │   ├── cors.js
-│   │   ├── originSecret.js (x-origin-secret check, req.viaVercel)
+│   │   ├── configCheck.js (on Vercel: 503 CONFIG_ERROR for a missing or local DATABASE_URL)
+│   │   ├── cspDirectives.js (CSP directives shared by helmet and vercel.json)
+│   │   ├── pgRateLimitStore.js (rate limit counts in rate_limit_hits)
 │   │   └── security.js (helmet, rate limits keyed on the visitor IP)
 │   ├── db/
 │   │   ├── connection.js (PostgreSQL pool, DATABASE_SSL, testConnection, pingDatabase, checkSchema)
 │   │   ├── errors.js (DatabaseUnavailableError, wrapError, sendError)
-│   │   ├── startupChecks.js (checkDatabaseUrl, checkOriginSecret, decideStart)
+│   │   ├── startupChecks.js (checkDatabaseUrl, decideStart)
 │   │   ├── init.js, schema.sql, migrate-*.js (migrate-majors-checklist.js is npm run db:migrate)
 │   │   └── testConnection.js
 │   ├── utils/ (dates.js, states.js, majors.js)
 │   └── config/ (env.js, .env.example)
 ├── tests/ (node --test, jsdom, a live backend for the API tests)
-├── render.yaml (Render blueprint: API service and database)
-├── DEPLOY.md (Vercel and Render steps)
+├── scripts/sync-vercel-headers.js (writes the headers block of vercel.json from the helmet settings)
+├── index.js (Vercel Function entry: exports backend/app.js)
+├── vercel.json (Vercel hosting: Express framework, security headers for the pages, no rewrites)
+├── DEPLOY.md (Vercel and Neon steps)
 └── package.json
 ```
 
@@ -386,38 +390,40 @@ spooky-college-planner/
 2. Configure PostgreSQL locally.
 3. Copy `backend/config/.env.example` to `.env` in the project root and fill it in.
 4. Create the tables with `npm run db:init`. On a database created before majors and the checklist, back it up and run `npm run db:migrate` (section 5.3).
-5. Start the server with `npm start` (port 3000, or `PORT`). Outside production Express also serves the frontend, so open http://localhost:3000/. Leave `ORIGIN_SECRET` unset locally, because the local pages send no `x-origin-secret` header.
+5. Start the server with `npm start` (port 3000, or `PORT`). Outside production Express also serves the frontend, so open http://localhost:3000/. `npm run dev` does the same.
 6. Run the tests with `npm test`.
 
 ### 7.2 Environment Variables
 
 ```
 DATABASE_URL=postgresql://user:password@localhost:5432/spooky_planner
-DATABASE_SSL=false                  # true for a hosted database's external URL
+DATABASE_SSL=false                  # true or verify for a hosted database that needs TLS; Neon hosts always verify
+# DATABASE_URL_UNPOOLED=            # Neon direct URL, used only by db:init and the migrate-*.js scripts
+# PG_POOL_MAX=                      # optional pool size; default 3 on Vercel, 20 elsewhere
 COLLEGE_SCORECARD_API_KEY=your_api_key_here
 NODE_ENV=development                # production turns on trust proxy and the startup checks below
-PORT=3000                           # the host sets this in production
+PORT=3000                           # local server only; Vercel Functions do not listen on a port
 CORS_ORIGIN=                        # optional, extra allowed origins, comma separated
-# ORIGIN_SECRET=<64 hex characters>  # production: required, at least 32 characters, same value as in Vercel; unset locally
 RATE_LIMIT_MAX / RATE_LIMIT_LOOKUP_MAX / RATE_LIMIT_WINDOW_MS
 RATE_LIMIT_STUDENTS_MAX / RATE_LIMIT_STUDENTS_WINDOW_MS
-# ALLOW_LOCAL_DATABASE_URL=true     # tests only; never set on Render
+# RATE_LIMIT_STORE=postgres         # postgres or memory; always postgres on Vercel
+# ALLOW_LOCAL_DATABASE_URL=true     # tests only; never set on Vercel
 ```
 
-**Env loading.** `backend/config/env.js` exports `loadEnv()`, which loads `<root>/.env` and then `backend/config/.env` by absolute path (built from `__dirname`), so the settings are the same whatever directory the server or a script starts from. dotenv never overrides a value already in `process.env`, so values from the Render dashboard or Blueprint win. It runs once per process and returns the paths of the files that existed, never their values. It is the first statement of `server.js`, `connection.js` (before the pool is created), `init.js`, `testConnection.js` and every `migrate-*.js` script. On Render neither file exists, because both are git-ignored.
+**Env loading.** `backend/config/env.js` exports `loadEnv()`, which loads `<root>/.env` and then `backend/config/.env` by absolute path (built from `__dirname`), so the settings are the same whatever directory the server or a script starts from. dotenv never overrides a value already in `process.env`, so values set in the Vercel project win. It runs once per process and returns the paths of the files that existed, never their values. It is the first statement of `app.js`, `server.js`, `connection.js` (before the pool is created), `init.js`, `testConnection.js` and every `migrate-*.js` script. On Vercel neither file exists, because both are git-ignored.
 
 **Startup order** (`startServer()` in `server.js`):
-1. `decideStart(process.env)` runs `checkDatabaseUrl()` from `backend/db/startupChecks.js`, a pure function. It refuses an unset or blank `DATABASE_URL` ("DATABASE_URL is not set. Set it to the Internal Database URL of spooky-planner-db."), an unparsable one ("DATABASE_URL is not a valid connection URL."), one with no host, and one whose host is `localhost`, `127.0.0.1` or `::1` after lowercasing and removing brackets and a trailing dot ("DATABASE_URL points at localhost (<host>). ..."). Messages name the host at most, never the user, password or URL. `ALLOW_LOCAL_DATABASE_URL=true` skips only the local-host rule, and in production it logs "ALLOW_LOCAL_DATABASE_URL is set. Do not use it on Render." After the URL, `checkOriginSecret()` refuses an unset or blank `ORIGIN_SECRET` ("ORIGIN_SECRET is not set. ...") and one shorter than 32 characters after trimming ("ORIGIN_SECRET is shorter than 32 characters. ..."). Its messages never contain the value. Outside production an unset secret is normal and gives no warning; a short one gives a warning.
+1. `decideStart(process.env)` runs `checkDatabaseUrl()` from `backend/db/startupChecks.js`, a pure function. It refuses an unset or blank `DATABASE_URL` ("DATABASE_URL is not set. Set it to the pooled connection URL of the Neon database."), an unparsable one ("DATABASE_URL is not a valid connection URL."), one with no host, and one whose host is `localhost`, `127.0.0.1` or `::1` after lowercasing and removing brackets and a trailing dot ("DATABASE_URL points at localhost (<host>). ..."). Messages name the host at most, never the user, password or URL. `ALLOW_LOCAL_DATABASE_URL=true` skips only the local-host rule, and in production it logs "ALLOW_LOCAL_DATABASE_URL is set. Do not use it in a deployed environment." This sequence belongs to the local server only; on Vercel the same `checkDatabaseUrl()` runs per request in `backend/middleware/configCheck.js` (section 7.3).
 2. In production a failed check writes the message to stderr and exits with code 1 before the port opens. Outside production the server warns (no warning for a localhost URL) and continues.
 3. `testConnection()` logs `Database: <host>/<database> (TLS: off|require|verify)`, then "Database connection successful" or "Database connection failed" with "Check DATABASE_URL. Env files loaded: <paths or none>." In production a failure exits with code 1 ("Exiting: the database connection failed in production.") without listening.
 4. After a successful connection, `checkSchema()` warns when the schema is out of date (section 5.3).
 5. Only then `app.listen(PORT, '0.0.0.0')`. Outside production the server listens whatever the result of steps 1 to 4.
 
-### 7.3 Deployment (frontend on Vercel, API and database on Render)
+### 7.3 Deployment (one Vercel project with Neon Postgres)
 
-Vercel hosts `frontend/` as plain static files with no build (Root Directory `frontend`, Framework Preset "Other"). `frontend/vercel.json` uses `routes` only, because `routes` cannot be combined with `rewrites` or `headers`: a first route for every path adds the security headers with `continue: true`, the `/api/(.*)` route forwards to `https://spooky-college-planner.onrender.com/api/$1` with a `request.headers` transform that sets `x-origin-secret` from the Vercel environment variable `ORIGIN_SECRET`, and `{ "handle": "filesystem" }` serves the files. `op: set` replaces any header the visitor sent, so the secret cannot be supplied from outside. The API client uses relative URLs, so the browser only talks to its own Vercel domain and no CORS setup is needed. Preview deployments work the same way when `ORIGIN_SECRET` is set for the Preview environment, and they share the production API and database.
+One Vercel project runs the whole app. Vercel's CDN serves `public/` as plain static files with no build. The root `index.js` exports `backend/app.js`, and Vercel runs it as one Vercel Function for every `/api` request (the root `vercel.json` sets `"framework": "express"`). The root `vercel.json` has no `routes` or `rewrites` to another host; its `headers` block, matching `/(.*)`, gives the pages the same security headers helmet gives the API, and `node scripts/sync-vercel-headers.js` writes that block from `backend/middleware/security.js` and `backend/middleware/cspDirectives.js`. The API client uses relative URLs, so the browser only talks to its own Vercel domain and no CORS setup is needed. Preview deployments work the same way and share the production database unless Neon branching is turned on.
 
-One Render web service runs the Express API, with a Render PostgreSQL database. In production Express serves no static files, so `/` on Render returns the JSON 404. Outside production it serves `frontend/` for local development. `render.yaml` describes the service and the database, with `DATABASE_URL` taken from the database and `COLLEGE_SCORECARD_API_KEY` and `ORIGIN_SECRET` entered in the dashboard (`sync: false`). `DATABASE_URL` comes from `fromDatabase: spooky-planner-db` (`property: connectionString`, the Internal Database URL) and must not be overridden in the dashboard; `NODE_ENV=production` and `DATABASE_SSL=false`. The health check path is `/api/ready`, so Render waits for the database before routing traffic to a new deploy and marks an instance unhealthy when the database goes away. In production the server refuses to start with a missing or local `DATABASE_URL`, a missing or short `ORIGIN_SECRET`, or a failed connection test, so a misconfigured deploy fails instead of serving errors. `render.yaml` never sets `ALLOW_LOCAL_DATABASE_URL` and has no `preDeployCommand` (free plan). `DEPLOY.md` has the steps: run `npm run db:init` once, then `npm run db:migrate` before or with the deploy that adds majors and the checklist. Steps that need the Render or Vercel account (checking `DATABASE_URL` in the Environment tab, running the migration against Render, "Deploy latest commit", creating the Vercel project, setting `ORIGIN_SECRET` on both) are manual steps for the owner. When moving from the old single-host deploy, `ORIGIN_SECRET` goes on Render before the new code is pushed, because the new code exits at start without it. A visitor's student ID lives in localStorage, which belongs to one domain, so saved colleges from the `onrender.com` site do not appear on the Vercel domain.
+The database is Neon Postgres, installed through the Vercel Marketplace. The Neon integration sets `DATABASE_URL` (the pooled URL, used by the API at runtime with a pool of `PG_POOL_MAX` connections, default 3 on Vercel) and `DATABASE_URL_UNPOOLED` (the direct URL, used only by `npm run db:init` and the `migrate-*.js` scripts, which stop on Vercel when it is missing). Neon hosts always use TLS with certificate verification. In production Express serves no static files. Outside production `backend/server.js` serves `public/` for local development. On Vercel `app.listen` never runs: `backend/middleware/configCheck.js` answers 503 `CONFIG_ERROR` for every `/api` request except `/api/health` when `DATABASE_URL` is missing, invalid or local, and logs the reason once without the URL or password. Rate limit counts live in the `rate_limit_hits` table so every function instance shares them. `DEPLOY.md` has the steps: install Neon, run `npm run db:init` and the migrations against `DATABASE_URL_UNPOOLED`, set the environment variables, deploy, and run the smoke test. Its migration section covers the one-time copy of the earlier deployment's data with `pg_dump` and `pg_restore`, the row-count check and retiring the old host. A visitor's student ID lives in localStorage, which belongs to one domain, so saved colleges from the earlier site do not appear on the Vercel domain.
 
 ## 8. Error Handling & Validation
 
@@ -461,11 +467,10 @@ One Render web service runs the Express API, with a Render PostgreSQL database. 
 ## 10. Security Considerations
 
 - **Input validation**: Sanitize user inputs (college names, dates, states). College names are written to the page with `textContent`, never `innerHTML`.
-- **CORS**: The browser calls `/api` on its own Vercel domain and Vercel forwards it, so the requests are same-origin and need no configuration. Locally, Express serves the pages and the API from one host. `CORS_ORIGIN` lists any extra allowed origins.
-- **Origin secret**: `backend/middleware/originSecret.js` runs on `/api` after `/api/health` and `/api/ready` and before the rate limiters. When `ORIGIN_SECRET` is set, a request without a matching `x-origin-secret` header gets 403 `{ success: false, error: 'Forbidden', code: 'FORBIDDEN_ORIGIN' }`, and a matching one is marked `req.viaVercel = true`. The header and the secret are compared as SHA-256 digests with `crypto.timingSafeEqual`, so any length is safe. The secret is read once at startup, and rejected requests are logged without the header value or the query string. With it unset (local development only) every request passes.
-- **Security headers**: helmet with a content security policy that allows only the app's own scripts, styles, fonts and images (`'self'`, plus `data:` images and inline styles set at runtime). `upgrade-insecure-requests` is on in production. On Vercel the pages get the same headers from `frontend/vercel.json`, and `tests/vercel-config.test.js` checks that they match helmet's production headers directive for directive.
-- **Rate limiting**: express-rate-limit, counted in memory per client IP. A general limit on `/api`, a tighter one on `/api/lookup`, and the tightest on `POST /api/students`. Over the limit returns 429 with the code `RATE_LIMITED`. `trust proxy` is set to one hop in production. For a request marked `req.viaVercel`, the limits count the leftmost `X-Forwarded-For` entry, which Vercel sets to the visitor's IP, so visitors do not share Vercel's address. Every other request, or one whose leftmost entry is not a valid IP, uses `req.ip`. Both go through `ipKeyGenerator`, which groups IPv6 addresses by /56. A spoofed `X-Forwarded-For` without the secret is refused before any limit runs.
-- **Environment secrets**: Keep API keys, the database URL and `ORIGIN_SECRET` in `.env` or the host's settings, never in git. Logs show only the database host and name.
+- **CORS**: The pages and the API are served by one Vercel project on one domain, so the browser's `/api` requests are same-origin and need no configuration. Locally, Express serves the pages and the API from one host. `CORS_ORIGIN` lists any extra allowed origins.
+- **Security headers**: helmet with a content security policy that allows only the app's own scripts, styles, fonts and images (`'self'`, plus `data:` images and inline styles set at runtime). `upgrade-insecure-requests` is on in production. On Vercel the pages get the same headers from the root `vercel.json`, written by `scripts/sync-vercel-headers.js` from `backend/middleware/cspDirectives.js`, and `tests/vercel-config.test.js` checks that they match helmet's production headers directive for directive.
+- **Rate limiting**: express-rate-limit, counted per client IP. A general limit on `/api`, a tighter one on `/api/lookup`, and the tightest on `POST /api/students`. Over the limit returns 429 with the code `RATE_LIMITED`. On Vercel and in production the counts live in the `rate_limit_hits` table (`backend/middleware/pgRateLimitStore.js`), so every function instance shares one count per visitor; locally they are kept in memory unless `RATE_LIMIT_STORE=postgres`. If a store query fails, the request is let through and the failure is logged without secrets. `trust proxy` is set to one hop in production and on Vercel, so `req.ip` is the visitor IP from Vercel's `X-Forwarded-For`. The key goes through `ipKeyGenerator`, which groups IPv6 addresses by /56.
+- **Environment secrets**: Keep API keys and the database URLs in `.env` or the Vercel project's environment variables, never in git. Logs show only the database host and name.
 - **SQL injection prevention**: Use parameterized queries with the pg library.
 - **Known limitation, no login**: anyone with a student UUID can read and change that student's data. The UUID is random and stays in the browser's localStorage, so it works like a secret link, but it is not access control. User authentication is listed under future enhancements.
 

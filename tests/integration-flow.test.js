@@ -18,7 +18,7 @@ const { JSDOM } = require('jsdom');
 const { createBackend, localDate } = require('./support/backend');
 
 const ROOT = path.join(__dirname, '..');
-const FRONTEND = path.join(ROOT, 'frontend');
+const FRONTEND = path.join(ROOT, 'public');
 const PORT = 3927;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -51,7 +51,7 @@ test('production start through a proxy logs the checks in order, and the first a
   url.hostname = '127.0.0.1';
   url.port = String(proxyPort);
 
-  const env = { ...process.env, PORT: String(PORT), NODE_ENV: 'production', ORIGIN_SECRET: 'test-origin-secret-for-automated-tests-0001', ALLOW_LOCAL_DATABASE_URL: 'true', DATABASE_SSL: 'false', DATABASE_URL: url.toString() };
+  const env = { ...process.env, PORT: String(PORT), NODE_ENV: 'production', ALLOW_LOCAL_DATABASE_URL: 'true', DATABASE_SSL: 'false', DATABASE_URL: url.toString() };
   for (const key of ['RATE_LIMIT_MAX', 'RATE_LIMIT_LOOKUP_MAX', 'RATE_LIMIT_STUDENTS_MAX', 'E2E_LIVE', 'E2E_API_BASE_URL']) delete env[key];
   // The port must be free, or another server would answer the first request.
   const inUse = await new Promise((resolve) => {
@@ -82,7 +82,7 @@ test('production start through a proxy logs the checks in order, and the first a
     assert.deepEqual({ success: first.body.success, status: first.body.status, database: first.body.database }, { success: true, status: 'ready', database: 'ok' });
 
     const steps = [
-      'ALLOW_LOCAL_DATABASE_URL is set. Do not use it on Render.', // the URL check's output for this start
+      'ALLOW_LOCAL_DATABASE_URL is set. Do not use it in a deployed environment.', // the URL check's output for this start
       'Database: 127.0.0.1/spooky_planner',
       'Database connection successful',
       `Server running on port ${PORT}`,

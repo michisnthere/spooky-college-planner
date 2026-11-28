@@ -813,8 +813,9 @@ Refer to requirements.md section 3.8 and design.md section 3.7 (expanded in task
     - All tests pass and the owner has reviewed the events.
   - Requirements: 3.8.1 to 3.8.7
 ## Deployment (Vercel frontend, Render API)
+Superseded: tasks 68 to 76 (Render and proxy) are superseded by the `vercel-clerk-accounts` spec in `.kiro/specs/vercel-clerk-accounts/`. The app now runs entirely on Vercel with a Neon database. The notes below are struck through (~~like this~~) and kept as a record of what was built at the time.
 - [x] 68. Require ORIGIN_SECRET at Startup
-  - Description: Stop a production start when ORIGIN_SECRET is missing or too short, the same way a bad DATABASE_URL stops it.
+  - Description: ~~Stop a production start when ORIGIN_SECRET is missing or too short, the same way a bad DATABASE_URL stops it.~~
   - Steps:
     1. Add checkOriginSecret to backend/db/startupChecks.js with the codes ORIGIN_SECRET_MISSING and ORIGIN_SECRET_TOO_SHORT (under 32 characters after trimming).
     2. In decideStart, check DATABASE_URL first, then ORIGIN_SECRET. Production stops on a failure. Development never stops, and warns only for a short secret.
@@ -824,7 +825,7 @@ Refer to requirements.md section 3.8 and design.md section 3.7 (expanded in task
   - Verification:
     - tests/origin-secret.test.js tests 1 to 8 pass. NODE_ENV=production npm start without ORIGIN_SECRET exits 1 with "ORIGIN_SECRET is not set".
 - [x] 69. Origin Secret Middleware
-  - Description: Reject /api requests that did not come through Vercel.
+  - Description: ~~Reject /api requests that did not come through Vercel.~~
   - Steps:
     1. Add backend/middleware/originSecret.js. When ORIGIN_SECRET is set, an /api request without a matching x-origin-secret header gets 403 with code FORBIDDEN_ORIGIN. A matching request gets req.viaVercel = true.
     2. Compare SHA-256 digests with crypto.timingSafeEqual, so values of any length are safe to compare. Read the secret once at startup.
@@ -834,7 +835,7 @@ Refer to requirements.md section 3.8 and design.md section 3.7 (expanded in task
   - Verification:
     - tests/origin-secret.test.js tests 9 to 14 pass.
 - [x] 70. Rate Limits by Visitor IP
-  - Description: Count rate limits per visitor, not per Vercel server.
+  - Description: ~~Count rate limits per visitor, not per Vercel server.~~
   - Steps:
     1. Add a keyGenerator to the limiters in backend/middleware/security.js. For requests with req.viaVercel, use the leftmost X-Forwarded-For entry, which Vercel sets to the visitor IP. Otherwise use req.ip. Pass both through ipKeyGenerator.
     2. Fall back to req.ip when the leftmost entry is empty or not a valid IP.
@@ -842,7 +843,7 @@ Refer to requirements.md section 3.8 and design.md section 3.7 (expanded in task
   - Verification:
     - tests/origin-secret.test.js tests 15 to 20 pass, and the production rate-limit test in tests/production-hardening.test.js passes with the secret header.
 - [x] 71. Serve Only the API From Render
-  - Description: Remove the static frontend from Express. The frontend is hosted on Vercel.
+  - Description: ~~Remove the static frontend from Express. The frontend is hosted on Vercel.~~
   - Steps:
     1. Remove express.static and the path import from backend/server.js.
     2. Rewrite tests/static-hosting.test.js and the production-hardening checks that expected pages from the server.
@@ -850,7 +851,7 @@ Refer to requirements.md section 3.8 and design.md section 3.7 (expanded in task
   - Verification:
     - tests/static-hosting.test.js passes. http://localhost:3000/ returns the JSON 404.
 - [x] 72. Vercel Config
-  - Description: Add frontend/vercel.json so Vercel serves the frontend and forwards /api to Render with the origin secret.
+  - Description: ~~Add frontend/vercel.json so Vercel serves the frontend and forwards /api to Render with the origin secret.~~
   - Steps:
     1. Use routes only (routes cannot be combined with rewrites or headers): a headers route for every path with continue: true, the /api/(.*) route to https://spooky-college-planner.onrender.com/api/$1 with a request.headers transform that sets x-origin-secret from $ORIGIN_SECRET, and the filesystem route last.
     2. Copy every header helmet sends in production, including the CSP with connect-src 'self'.
@@ -858,7 +859,7 @@ Refer to requirements.md section 3.8 and design.md section 3.7 (expanded in task
   - Verification:
     - tests/vercel-config.test.js passes.
 - [x] 73. Render Config and Deploy Docs
-  - Description: Update render.yaml, .env.example and DEPLOY.md for the split hosting.
+  - Description: ~~Update render.yaml, .env.example and DEPLOY.md for the split hosting.~~
   - Steps:
     1. Add ORIGIN_SECRET to render.yaml with sync: false, and mark the service as API only.
     2. Rewrite DEPLOY.md: the Vercel project setup (Root Directory frontend, Framework Preset Other, no build), ORIGIN_SECRET in both tables, the 403 and JSON 404 checks, the migration order (secret on Render before the push), preview deployments sharing the production database, lost localStorage IDs, and the CSP note.
@@ -866,7 +867,7 @@ Refer to requirements.md section 3.8 and design.md section 3.7 (expanded in task
   - Verification:
     - The full suite ran 499 of 507 tests with 0 failures and 8 live e2e tests skipped.
 - [ ] 74. Deploy and Check (manual, owner)
-  - Description: Move the live site to Vercel. These steps need the owner's Render and Vercel accounts; the agent does not perform them.
+  - Description: ~~Move the live site to Vercel. These steps need the owner's Render and Vercel accounts; the agent does not perform them.~~
   - Steps:
     1. Generate the origin secret (DEPLOY.md, Before you start).
     2. On Render, add ORIGIN_SECRET to the web service and save. The old code ignores it.
@@ -876,7 +877,7 @@ Refer to requirements.md section 3.8 and design.md section 3.7 (expanded in task
   - Verification:
     - The app works end to end on https://<app>.vercel.app.
 - [x] 75. Serve the Frontend in Development Only
-  - Description: Let the app run locally from one server again. Outside production Express serves frontend/; in production it serves the API only.
+  - Description: ~~Let the app run locally from one server again. Outside production Express serves frontend/; in production it serves the API only.~~
   - Steps:
     1. In backend/server.js, register express.static for frontend/ only when NODE_ENV is not production, after the /api routes and before the JSON 404.
     2. Document in DEPLOY.md, backend/config/.env.example and design.md that ORIGIN_SECRET stays unset locally, because the local pages send no x-origin-secret header.
@@ -884,7 +885,7 @@ Refer to requirements.md section 3.8 and design.md section 3.7 (expanded in task
   - Verification:
     - tests/static-hosting.test.js passes (12 tests). With npm run dev, http://localhost:3000/ loads the graveyard.
 - [x] 76. Update requirements.md and design.md for the Vercel Hosting
-  - Description: Bring the root requirements and design documents in line with tasks 68 to 75.
+  - Description: ~~Bring the root requirements and design documents in line with tasks 68 to 75.~~
   - Steps:
     1. Add requirements.md section 4.1 Hosting: frontend on Vercel, API and database on Render, the origin secret, per-visitor rate limits, preview deployments, development-only static files, and the accepted loss of saved colleges from the old domain.
     2. Update design.md: the file structure, setup step 5, the environment variables, the startup order, section 7.3 (Vercel config and the Render service), and section 10 (CORS, origin secret, security headers, rate limiting, secrets).

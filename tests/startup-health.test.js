@@ -184,14 +184,14 @@ test('property: outside production the start decision never stops startup', asyn
     assert.ok(Array.isArray(decision.warnings));
   });
   // Sanity: the same decision does stop a misconfigured production start.
-  assert.equal(decideStart({ NODE_ENV: 'production', ORIGIN_SECRET: 'test-origin-secret-for-automated-tests-0001' }).stop, true);
-  assert.equal(decideStart({ NODE_ENV: 'production', ORIGIN_SECRET: 'test-origin-secret-for-automated-tests-0001', DATABASE_URL: 'postgresql://u:p@localhost/x' }).stop, true);
-  assert.equal(decideStart({ NODE_ENV: 'production', ORIGIN_SECRET: 'test-origin-secret-for-automated-tests-0001', DATABASE_URL: 'postgresql://u:p@dpg-abc123-a/x' }).stop, false);
+  assert.equal(decideStart({ NODE_ENV: 'production' }).stop, true);
+  assert.equal(decideStart({ NODE_ENV: 'production', DATABASE_URL: 'postgresql://u:p@localhost/x' }).stop, true);
+  assert.equal(decideStart({ NODE_ENV: 'production', DATABASE_URL: 'postgresql://u:p@dpg-abc123-a/x' }).stop, false);
 });
 
 // ---- Cases 5 to 7: production refuses to listen ----
 test('case 5: production with DATABASE_URL="" exits 1 and never listens', async () => {
-  const server = spawnServer(3970, { NODE_ENV: 'production', ORIGIN_SECRET: 'test-origin-secret-for-automated-tests-0001', DATABASE_URL: '' });
+  const server = spawnServer(3970, { NODE_ENV: 'production', DATABASE_URL: '' });
   try {
     const { code, accepted } = await exitAndCountConnections(server, 3970);
     assert.equal(code, 1);
@@ -201,7 +201,7 @@ test('case 5: production with DATABASE_URL="" exits 1 and never listens', async 
 });
 
 test('case 6: production with a localhost URL exits 1 without printing the password', async () => {
-  const server = spawnServer(3971, { NODE_ENV: 'production', ORIGIN_SECRET: 'test-origin-secret-for-automated-tests-0001', DATABASE_URL: 'postgresql://u:secretpw@localhost:5432/x' });
+  const server = spawnServer(3971, { NODE_ENV: 'production', DATABASE_URL: 'postgresql://u:secretpw@localhost:5432/x' });
   try {
     const { code, accepted } = await exitAndCountConnections(server, 3971);
     assert.equal(code, 1);
@@ -212,7 +212,7 @@ test('case 6: production with a localhost URL exits 1 without printing the passw
 });
 
 test('case 7: production with an unreachable remote host exits 1 after the connection test', async () => {
-  const server = spawnServer(3972, { NODE_ENV: 'production', ORIGIN_SECRET: 'test-origin-secret-for-automated-tests-0001', DATABASE_URL: 'postgresql://u:secretpw@db.invalid:5432/x' });
+  const server = spawnServer(3972, { NODE_ENV: 'production', DATABASE_URL: 'postgresql://u:secretpw@db.invalid:5432/x' });
   try {
     const { code, accepted } = await exitAndCountConnections(server, 3972, 8000);
     assert.equal(code, 1);
@@ -266,7 +266,7 @@ test('case 10: the database goes away after a good start, then comes back', asyn
   const url = new URL(real.toString());
   url.hostname = '127.0.0.1';
   url.port = String(proxyPort);
-  const server = spawnServer(3975, { NODE_ENV: 'production', ORIGIN_SECRET: 'test-origin-secret-for-automated-tests-0001', ALLOW_LOCAL_DATABASE_URL: 'true', DATABASE_SSL: 'false', DATABASE_URL: url.toString() });
+  const server = spawnServer(3975, { NODE_ENV: 'production', ALLOW_LOCAL_DATABASE_URL: 'true', DATABASE_SSL: 'false', DATABASE_URL: url.toString() });
   let proxyOpen = true;
   try {
     await waitUp(server, 3975);
@@ -327,15 +327,15 @@ test('case 12: /api/ready is not rate limited', async () => {
 });
 
 // ---- Case 13: config ----
-test('case 13: render.yaml checks /api/ready and never sets ALLOW_LOCAL_DATABASE_URL', () => {
-  const y = read('render.yaml');
-  assert.match(y, /healthCheckPath:\s*\/api\/ready\s*$/m);
-  assert.equal(y.includes('ALLOW_LOCAL_DATABASE_URL'), false);
+// render.yaml was removed in vercel-clerk-accounts task 2.3; the deploy config is now the root vercel.json.
+test('case 13: the root vercel.json never sets ALLOW_LOCAL_DATABASE_URL', () => {
+  assert.equal(read('vercel.json').includes('ALLOW_LOCAL_DATABASE_URL'), false);
 });
 
-test('case 13: DEPLOY.md documents the Render steps (task 3.16)', () => {
+// vercel-clerk-accounts task 5.1: DEPLOY.md now documents the Vercel and Neon steps instead of Render.
+test('case 13: DEPLOY.md documents the Vercel and Neon steps', () => {
   const doc = read('DEPLOY.md');
-  for (const word of ['Internal Database URL', 'NODE_ENV', 'db:migrate', 'Deploy latest commit', '/api/health', '/api/ready']) {
+  for (const word of ['DATABASE_URL_UNPOOLED', 'NODE_ENV', 'db:migrate', 'Redeploy', '/api/health', '/api/ready']) {
     assert.ok(doc.includes(word), `DEPLOY.md does not mention "${word}"`);
   }
 });

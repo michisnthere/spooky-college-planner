@@ -11,7 +11,7 @@ const { createBackend } = require('./support/backend');
 const { STATE_NAMES, normalizeState } = require('../backend/utils/states');
 const { formatCollege } = require('../backend/controllers/lookupController');
 
-const FRONTEND = path.join(__dirname, '..', 'frontend');
+const FRONTEND = path.join(__dirname, '..', 'public');
 const api = createBackend(3922);
 let studentId;
 

@@ -123,14 +123,14 @@ async function request(route, init) {
 
 test('case 1 (1.11): production with an unresolvable DATABASE_URL exits 1 without accepting a connection', async () => {
   await assertPortFree(PROD_PORT);
-  const r = await runWatched({ port: PROD_PORT, env: { NODE_ENV: 'production', ORIGIN_SECRET: 'test-origin-secret-for-automated-tests-0001', DATABASE_URL: `postgresql://u:${SECRET}@db.invalid:5432/x` } });
+  const r = await runWatched({ port: PROD_PORT, env: { NODE_ENV: 'production', DATABASE_URL: `postgresql://u:${SECRET}@db.invalid:5432/x` } });
   assert.equal(r.code, 1, `exit code ${r.code}${r.timedOut ? ' (still running after 10 s)' : ''}`);
   assert.equal(r.accepted, 0, `production child accepted ${r.accepted} connection(s) before exiting with code ${r.code}`);
 });
 
 test('case 2 (1.13): production with a localhost DATABASE_URL names localhost, exits 1, never listens', async () => {
   await assertPortFree(PROD_PORT);
-  const r = await runWatched({ port: PROD_PORT, env: { NODE_ENV: 'production', ORIGIN_SECRET: 'test-origin-secret-for-automated-tests-0001', DATABASE_URL: `postgresql://u:${SECRET}@localhost:1/x` } });
+  const r = await runWatched({ port: PROD_PORT, env: { NODE_ENV: 'production', DATABASE_URL: `postgresql://u:${SECRET}@localhost:1/x` } });
   assert.match(r.stderr, /points at localhost/, `stderr does not name localhost: ${JSON.stringify(redact(r.stderr))}`);
   assert.equal(r.code, 1, `exit code ${r.code}`);
   assert.equal(r.accepted, 0, `production child accepted ${r.accepted} connection(s) before exiting with code ${r.code}`);
@@ -138,7 +138,7 @@ test('case 2 (1.13): production with a localhost DATABASE_URL names localhost, e
 
 test('case 3 (1.13): production with an empty DATABASE_URL says it is not set and exits 1', async () => {
   await assertPortFree(PROD_PORT);
-  const r = await runWatched({ port: PROD_PORT, env: { NODE_ENV: 'production', ORIGIN_SECRET: 'test-origin-secret-for-automated-tests-0001', DATABASE_URL: '' } });
+  const r = await runWatched({ port: PROD_PORT, env: { NODE_ENV: 'production', DATABASE_URL: '' } });
   assert.match(r.stderr, /DATABASE_URL is not set/, `stderr does not say DATABASE_URL is not set: ${JSON.stringify(redact(r.stderr))}`);
   assert.equal(r.code, 1, `exit code ${r.code}${r.timedOut ? ' (still running after 10 s, killed)' : ''}; accepted ${r.accepted} connection(s)`);
 });

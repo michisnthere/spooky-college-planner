@@ -9,7 +9,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { JSDOM } = require('jsdom');
 
-const FRONTEND = path.join(__dirname, '..', '..', 'frontend');
+const FRONTEND = path.join(__dirname, '..', '..', 'public');
 const STORAGE_KEY = 'spooky-planner.studentId';
 
 async function main() {

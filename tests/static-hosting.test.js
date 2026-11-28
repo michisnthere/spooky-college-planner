@@ -14,7 +14,6 @@ const DEV_PORT = 3931;
 const PROD_PORT = 3983;
 const BASE = `http://127.0.0.1:${DEV_PORT}`;
 const PROD = `http://127.0.0.1:${PROD_PORT}`;
-const SECRET = 'test-origin-secret-for-automated-tests-0001';
 const NOT_FOUND = { success: false, error: 'Route not found', code: 'NOT_FOUND' };
 const children = [];
 
@@ -47,11 +46,10 @@ async function startServer(port, env) {
 }
 
 test.before(async () => {
-  // CORS_ORIGIN is blanked on purpose: same-origin must work without it. ORIGIN_SECRET is blanked so a
-  // value in a local .env does not change the development behavior under test.
+  // CORS_ORIGIN is blanked on purpose: same-origin must work without it.
   await Promise.all([
-    startServer(DEV_PORT, { NODE_ENV: 'development', CORS_ORIGIN: '', ORIGIN_SECRET: '', DATABASE_URL: 'postgres://nobody:none@127.0.0.1:1/none' }),
-    startServer(PROD_PORT, { NODE_ENV: 'production', CORS_ORIGIN: '', ORIGIN_SECRET: SECRET, ALLOW_LOCAL_DATABASE_URL: 'true', DATABASE_SSL: 'false', DATABASE_URL: undefined }),
+    startServer(DEV_PORT, { NODE_ENV: 'development', CORS_ORIGIN: '', DATABASE_URL: 'postgres://nobody:none@127.0.0.1:1/none' }),
+    startServer(PROD_PORT, { NODE_ENV: 'production', CORS_ORIGIN: '', ALLOW_LOCAL_DATABASE_URL: 'true', DATABASE_SSL: 'false', DATABASE_URL: undefined }),
   ]);
 });
 test.after(() => { for (const c of children) c.kill(); });
@@ -122,14 +120,13 @@ test('production: path traversal attempts return 404 and leak no file content', 
   }
 });
 
-test('production: /api/health answers without the secret, unknown /api paths still need it', async () => {
+test('production: /api/health answers 200 and unknown /api paths get the JSON 404', async () => {
   const health = await fetch(`${PROD}/api/health`);
   assert.equal(health.status, 200);
   assert.equal((await health.json()).environment, 'production');
-  assert.equal((await fetch(`${PROD}/api/nope`)).status, 403);
-  const withSecret = await fetch(`${PROD}/api/nope`, { headers: { 'x-origin-secret': SECRET } });
-  assert.equal(withSecret.status, 404);
-  assert.deepEqual(await withSecret.json(), NOT_FOUND);
+  const unknown = await fetch(`${PROD}/api/nope`);
+  assert.equal(unknown.status, 404);
+  assert.deepEqual(await unknown.json(), NOT_FOUND);
 });
 
 // ---- CORS and the API client ----
@@ -149,19 +146,19 @@ test('CORS: an origin listed in CORS_ORIGIN is still allowed', () => {
     const run = (origin) => new Promise((resolve) => {
       const headers = {};
       const res = { setHeader: (k, v) => { headers[k.toLowerCase()] = v; }, getHeader: (k) => headers[k.toLowerCase()], end: () => resolve(headers), statusCode: 200 };
-      cors({ method: 'GET', headers: { origin, host: 'planner.onrender.com' } }, res, () => resolve(headers));
+      cors({ method: 'GET', headers: { origin, host: 'planner.vercel.app' } }, res, () => resolve(headers));
     });
-    return Promise.all([run('https://app.example.com'), run('http://localhost:5500'), run('https://other.example'), run('https://planner.onrender.com')]).then(([a, b, c, d]) => {
+    return Promise.all([run('https://app.example.com'), run('http://localhost:5500'), run('https://other.example'), run('https://planner.vercel.app')]).then(([a, b, c, d]) => {
       assert.equal(a['access-control-allow-origin'], 'https://app.example.com');
       assert.equal(b['access-control-allow-origin'], 'http://localhost:5500');
       assert.equal(c['access-control-allow-origin'], undefined);
-      // Host planner.onrender.com with an https Origin of the same host is same origin.
-      assert.equal(d['access-control-allow-origin'], 'https://planner.onrender.com');
+      // Host planner.vercel.app with an https Origin of the same host is same origin.
+      assert.equal(d['access-control-allow-origin'], 'https://planner.vercel.app');
     }).finally(() => { process.env.CORS_ORIGIN = saved; });
   } catch (e) { process.env.CORS_ORIGIN = saved; throw e; }
 });
 test('api client uses a relative base URL by default and still honours SPOOKY_API_BASE_URL', async () => {
-  const client = await import(pathToFileURL(path.join(ROOT, 'frontend', 'js', 'api', 'client.js')).href);
+  const client = await import(pathToFileURL(path.join(ROOT, 'public', 'js', 'api', 'client.js')).href);
   delete globalThis.SPOOKY_API_BASE_URL;
   assert.equal(client.DEFAULT_BASE_URL, '');
   assert.equal(client.getBaseUrl(), '');

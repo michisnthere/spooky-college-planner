@@ -159,7 +159,7 @@ async function loadApp(handler) {
     const [status, payload] = handler(method, pathname);
     return new Response(JSON.stringify(payload), { status, headers: { 'Content-Type': 'application/json' } });
   };
-  const app = await import(pathToFileURL(path.join(ROOT, 'frontend', 'js', 'app.js')).href);
+  const app = await import(pathToFileURL(path.join(ROOT, 'public', 'js', 'app.js')).href);
   return { app, calls };
 }
 

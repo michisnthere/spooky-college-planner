@@ -8,7 +8,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { JSDOM } = require('jsdom');
 
-const UI_DIR = path.join(__dirname, '..', 'frontend', 'js', 'ui');
+const UI_DIR = path.join(__dirname, '..', 'public', 'js', 'ui');
 const moduleUrl = (file) => pathToFileURL(path.join(UI_DIR, file)).href;
 
 const dom = new JSDOM('<!doctype html><main><div id="college-tombstones"></div></main>');

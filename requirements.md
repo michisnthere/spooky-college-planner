@@ -221,13 +221,11 @@ The frontend shall use a single responsive breakpoint at 768px. This value may b
 The backend shall be built using Node.js with a PostgreSQL database.
 
 ### 4.1 Hosting
-The frontend shall be hosted on Vercel as static files. The API and the PostgreSQL database shall stay on Render. The browser shall only talk to the Vercel domain: Vercel shall forward every `/api` request to the Render API, so no CORS setup is needed.
+The whole app shall be hosted on one Vercel project. Vercel shall serve the frontend from `public/` as static files, and the API shall run as one Vercel Function on the same domain. The PostgreSQL database shall be Neon, installed through the Vercel Marketplace. The browser shall only talk to the Vercel domain, so no proxy and no CORS setup is needed. The full hosting requirements are in `.kiro/specs/vercel-clerk-accounts/requirements.md` (Requirements 1 to 5).
 
-The Render API shall answer only requests that came through Vercel. Vercel shall add a shared secret header to every `/api` request it forwards, and the API shall reject `/api` requests without the correct secret with 403. `/api/health` and `/api/ready` shall stay open for Render's health check. In production the server shall refuse to start when the secret is missing or shorter than 32 characters, and shall never log the secret.
+Rate limits shall be counted per visitor IP, not per function instance, and shall be shared by every instance. Preview deployments on Vercel shall work like production and use the same database.
 
-Rate limits shall be counted per visitor IP, not per Vercel server. Preview deployments on Vercel shall work like production and use the same API and database.
+In production the API shall serve no pages or static files. Outside production the local server shall also serve the frontend, so the app can be run locally from one server against the local API.
 
-In production the Render server shall serve no pages or static files. Outside production it shall also serve the frontend, so the app can be run locally from one server against the local API.
-
-Saved colleges from the old Render-hosted site do not carry over to the Vercel domain, because the student ID is kept in the browser's localStorage for one domain. This is accepted.
+Saved colleges from the earlier hosted site do not carry over to the Vercel domain, because the student ID is kept in the browser's localStorage for one domain. This is accepted.
 

@@ -202,7 +202,7 @@ test('/api/health is 200 and /api/nope is the 404 envelope without a database', 
 
 test('a 503 save keeps name, state, deadline and majors chips and shows the database-unavailable message', async () => {
   await startServer();
-  const FRONTEND = path.join(ROOT, 'frontend');
+  const FRONTEND = path.join(ROOT, 'public');
   const html = fs.readFileSync(path.join(FRONTEND, 'index.html'), 'utf8');
   const toUrl = (...parts) => pathToFileURL(path.join(FRONTEND, ...parts)).href;
   const dom = new JSDOM(html, { url: 'http://localhost/', pretendToBeVisual: true });

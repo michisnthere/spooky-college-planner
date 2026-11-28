@@ -9,7 +9,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { JSDOM } = require('jsdom');
 
-const FRONTEND = path.join(__dirname, '..', 'frontend');
+const FRONTEND = path.join(__dirname, '..', 'public');
 const html = fs.readFileSync(path.join(FRONTEND, 'deadlines.html'), 'utf8');
 const moduleUrl = pathToFileURL(path.join(FRONTEND, 'js', 'ui', 'deadline-tracker.js')).href;
 

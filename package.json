@@ -5,6 +5,7 @@
     "test": "node --test \"tests/*.test.js\"",
     "db:init": "node backend/db/init.js",
     "db:migrate": "node backend/db/migrate-majors-checklist.js",
+    "db:migrate:rate-limit": "node backend/db/migrate-rate-limit.js",
     "assets": "node scripts/make-pixel-assets.js"
   },
   "description": "A web application to help students organize college research with a spooky graveyard interface",
@@ -30,6 +31,7 @@
     "spooky"
   ],
   "devDependencies": {
+    "fast-check": "^4.11.0",
     "jsdom": "^31.0.1"
   },
   "engines": {

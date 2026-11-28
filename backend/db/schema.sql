@@ -45,6 +45,16 @@ CREATE TABLE IF NOT EXISTS applications (
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Shared rate limit counts, one row per limiter, visitor key and fixed window.
+-- Existing databases get this table from backend/db/migrate-rate-limit.js.
+CREATE TABLE IF NOT EXISTS rate_limit_hits (
+  limiter_name VARCHAR(50) NOT NULL,
+  key VARCHAR(255) NOT NULL,
+  window_start TIMESTAMPTZ NOT NULL,
+  hits INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (limiter_name, key, window_start)
+);
+
 -- Create indexes for performance
 CREATE INDEX IF NOT EXISTS idx_colleges_student_id ON colleges(student_id);
 CREATE INDEX IF NOT EXISTS idx_applications_student_id ON applications(student_id);
@@ -53,3 +63,5 @@ CREATE INDEX IF NOT EXISTS idx_applications_college_id ON applications(college_i
 CREATE UNIQUE INDEX IF NOT EXISTS uq_applications_college_id ON applications(college_id);
 CREATE INDEX IF NOT EXISTS idx_applications_deadline ON applications(deadline_date);
 CREATE INDEX IF NOT EXISTS idx_checklist_college_id ON college_checklist_items(college_id);
+-- Used by the rate limit cleanup that deletes old windows.
+CREATE INDEX IF NOT EXISTS idx_rate_limit_hits_window ON rate_limit_hits(window_start);

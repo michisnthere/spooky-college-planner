@@ -14,7 +14,7 @@ const { pathToFileURL } = require('node:url');
 const { randomUUID } = require('node:crypto');
 const { JSDOM } = require('jsdom');
 
-const FRONTEND = path.join(__dirname, '..', 'frontend');
+const FRONTEND = path.join(__dirname, '..', 'public');
 const html = fs.readFileSync(path.join(FRONTEND, 'index.html'), 'utf8');
 const toUrl = (...parts) => pathToFileURL(path.join(FRONTEND, ...parts)).href;
 

@@ -9,7 +9,7 @@ const http = require('node:http');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
-const clientUrl = pathToFileURL(path.join(__dirname, '..', 'frontend', 'js', 'api', 'client.js')).href;
+const clientUrl = pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'api', 'client.js')).href;
 const client = () => import(clientUrl);
 
 // Starts a real HTTP server. `handler(req, body)` returns {status, type, body} and may be async.

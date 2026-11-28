@@ -10,7 +10,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { JSDOM } = require('jsdom');
 
-const schedulerUrl = pathToFileURL(path.join(__dirname, '..', 'frontend', 'js', 'ui', 'spooky-scheduler.js')).href;
+const schedulerUrl = pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'ui', 'spooky-scheduler.js')).href;
 const load = () => import(schedulerUrl);
 
 // A clock the test moves by hand.

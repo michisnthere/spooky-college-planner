@@ -1,0 +1,1105 @@
+{
+  "pbtResults": {
+    "1.9 Write property test for config check outcomes": {
+      "status": "passed",
+      "lastRunTimestamp": 1795817738846
+    },
+    "1.8 Write property test for production static serving": {
+      "status": "passed",
+      "lastRunTimestamp": 1795817743381
+    },
+    "1.10 Write property test for health under bad config": {
+      "status": "passed",
+      "lastRunTimestamp": 1795817754157
+    },
+    "1.7 Write property test for unknown paths": {
+      "status": "passed",
+      "lastRunTimestamp": 1795817755101
+    },
+    "2.5 Write property test for header parity": {
+      "status": "passed",
+      "lastRunTimestamp": 1795819207392
+    },
+    "3.4 Write property test for pool size": {
+      "status": "passed",
+      "lastRunTimestamp": 1795820166950
+    },
+    "3.5 Write property test for the missing unpooled URL": {
+      "status": "passed",
+      "lastRunTimestamp": 1795820180735
+    },
+    "3.6 Write property test for credential redaction": {
+      "status": "passed",
+      "lastRunTimestamp": 1795820293354
+    },
+    "4.9 Write property test for shared counts": {
+      "status": "passed",
+      "lastRunTimestamp": 1795830223429
+    },
+    "4.7 Write property test for health requests": {
+      "status": "passed",
+      "lastRunTimestamp": 1795830225490
+    },
+    "4.5 Write property test for the limit boundary": {
+      "status": "passed",
+      "lastRunTimestamp": 1795830229051
+    },
+    "4.6 Write property test for header names": {
+      "status": "passed",
+      "lastRunTimestamp": 1795830234800
+    },
+    "4.8 Write property test for store failure": {
+      "status": "passed",
+      "lastRunTimestamp": 1795830249441
+    },
+    "4.10 Write property test for window reset": {
+      "status": "passed",
+      "lastRunTimestamp": 1795830312629
+    }
+  },
+  "executionHistory": {
+    "1.1 Add the superseded pointer to both older task lists": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815774112
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815789743
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795816518805
+      }
+    ],
+    "1.2 Create `backend/app.js` and shrink `backend/server.js`": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815774338
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815790277
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795816519613
+      }
+    ],
+    "1.3 Add the Vercel entry point and confirm detection": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815774440
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795816523613
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795816936506
+      }
+    ],
+    "1.4 Add the per-request config check": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815774534
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795816524102
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795816936916
+      }
+    ],
+    "1.5 Remove the origin-secret and proxy code": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815774647
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795816941027
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795817368805
+      }
+    ],
+    "1.6 Write example and edge-case tests for the app split and config check": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815774810
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795817372143
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795817653109
+      }
+    ],
+    "1.7 Write property test for unknown paths": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815774946
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795817657435
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795817770019
+      }
+    ],
+    "1.8 Write property test for production static serving": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815775052
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795817658453
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795817770330
+      }
+    ],
+    "1.9 Write property test for config check outcomes": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815775141
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795817659419
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795817771182
+      }
+    ],
+    "1.10 Write property test for health under bad config": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815775235
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795817660027
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795817772153
+      }
+    ],
+    "2.1 Rename `frontend/` to `public/`": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815775429
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795817775593
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795818092896
+      }
+    ],
+    "2.2 Update every test path": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815775536
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795818096649
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795818411264
+      }
+    ],
+    "2.3 Add the shared CSP module, root `vercel.json` and delete Render files": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815775627
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795818414985
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795818805895
+      }
+    ],
+    "2.4 Rewrite `tests/vercel-config.test.js`": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815775725
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795818809687
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795819114581
+      }
+    ],
+    "2.5 Write property test for header parity": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815775868
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795819121761
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795819555807
+      }
+    ],
+    "3.1 Update the connection pool": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815775961
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795819122479
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795819556396
+      }
+    ],
+    "3.2 Make migrations use the unpooled URL and move `checkSchema`": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815776052
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795819559962
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795819918929
+      }
+    ],
+    "3.3 Write example and edge-case tests for the database layer": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815776152
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795819922309
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795820117340
+      }
+    ],
+    "3.4 Write property test for pool size": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815776246
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795820120935
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795820307511
+      }
+    ],
+    "3.5 Write property test for the missing unpooled URL": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815776365
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795820122399
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795820308505
+      }
+    ],
+    "3.6 Write property test for credential redaction": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815776486
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795820122755
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795820309987
+      }
+    ],
+    "4.1 Add the `rate_limit_hits` table": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815776574
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795820313994
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795828780953
+      }
+    ],
+    "4.2 Create the Postgres store": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815776662
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795828784336
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795829134032
+      }
+    ],
+    "4.3 Wire the store into the limiters": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815776763
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795829137296
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795829952702
+      }
+    ],
+    "4.4 Write example and edge-case tests for the rate limiter": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815776867
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795829957135
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795830148367
+      }
+    ],
+    "4.5 Write property test for the limit boundary": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815776981
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795830154918
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795830263610
+      }
+    ],
+    "4.6 Write property test for header names": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815777098
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795830156405
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795830264535
+      }
+    ],
+    "4.7 Write property test for health requests": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815777192
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795830157502
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795830266044
+      }
+    ],
+    "4.8 Write property test for store failure": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815777293
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795830158410
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795830267002
+      }
+    ],
+    "4.9 Write property test for shared counts": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815777367
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795830159120
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795830268659
+      }
+    ],
+    "4.10 Write property test for window reset": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815777465
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795830269323
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795830323607
+      }
+    ],
+    "5.1 Rewrite `DEPLOY.md`": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815777611
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795830327702
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795830778148
+      }
+    ],
+    "5.2 Remove Render-only content from tests and docs": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815777699
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795830781658
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795831303077
+      }
+    ],
+    "5.3 Write documentation checks": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815777785
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795831306339
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795831525386
+      }
+    ],
+    "5.4 Checkpoint - Stage 1 complete": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815777880
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795831531510
+      },
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795831741947
+      }
+    ],
+    "6.1 Add the student identity migration": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815777978
+      }
+    ],
+    "6.2 Create the identity resolver and ownership helper": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815778103
+      }
+    ],
+    "6.3 Apply ownership checks in the controllers": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815778218
+      }
+    ],
+    "6.4 Mount the resolver on the routes": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815778311
+      }
+    ],
+    "6.5 Send the guest header from the browser": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815778400
+      }
+    ],
+    "6.6 Write example and edge-case tests for identity and ownership": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815778499
+      }
+    ],
+    "6.7 Write property test for ownership": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815778586
+      }
+    ],
+    "6.8 Write property test for spoofed student IDs": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815778745
+      }
+    ],
+    "6.9 Write property test for college listing": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815778835
+      }
+    ],
+    "6.10 Write property test for the migration": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815778919
+      }
+    ],
+    "6.11 Write property test for guest resolution": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815779016
+      }
+    ],
+    "6.12 Write property test for missing identity": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815779104
+      }
+    ],
+    "6.13 Write property test for malformed guest IDs": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815779252
+      }
+    ],
+    "6.14 Write property test for unresolvable guest IDs": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815779354
+      }
+    ],
+    "7.1 Add the Clerk dependency and config module": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815779449
+      }
+    ],
+    "7.2 Add the token path to the identity resolver": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815779558
+      }
+    ],
+    "7.3 Add `GET /api/auth/config`": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815779651
+      }
+    ],
+    "7.4 Add Clerk hosts to the CSP in both places": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815779779
+      }
+    ],
+    "7.5 Write example and edge-case tests for Clerk verification": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815779877
+      }
+    ],
+    "7.6 Write property test for valid sessions": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815779970
+      }
+    ],
+    "7.7 Write property test for invalid tokens": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815780144
+      }
+    ],
+    "7.8 Write property test for concurrent account creation": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815780242
+      }
+    ],
+    "7.9 Write property test for log safety": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815780341
+      }
+    ],
+    "7.10 Write property test for the auth config endpoint": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815780435
+      }
+    ],
+    "7.11 Write property test for authorized parties": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815780532
+      }
+    ],
+    "7.12 Write property test for the `azp` claim": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815780637
+      }
+    ],
+    "7.13 Write property test for CSP entries": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815780799
+      }
+    ],
+    "8.1 Confirm the clerk-js@6 API in a scratch page": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815780896
+      }
+    ],
+    "8.2 Create the browser facade": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815780998
+      }
+    ],
+    "8.3 Attach the Bearer token in `client.js`": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815781108
+      }
+    ],
+    "8.4 Add the guest fallback": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815781229
+      }
+    ],
+    "8.5 Write example and edge-case tests for the loader (jsdom)": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815781342
+      }
+    ],
+    "8.6 Write property test for the key host": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815781439
+      }
+    ],
+    "9.1 Ask the owner for UI specifics, then wait": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815781526
+      }
+    ],
+    "9.2 Build the account button and menu": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815781699
+      }
+    ],
+    "9.3 Build the logged-out screen": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815781818
+      }
+    ],
+    "9.4 Write example and edge-case tests for the account UI (jsdom)": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815781940
+      }
+    ],
+    "9.5 Write property test for name truncation": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815782030
+      }
+    ],
+    "10.1 Ask the owner for UI specifics, then wait": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815782132
+      }
+    ],
+    "10.2 Build the login page markup and styling": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815782223
+      }
+    ],
+    "10.3 Implement sign-in and sign-up logic": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815782312
+      }
+    ],
+    "10.4 Write example and edge-case tests for sign-in and sign-up (jsdom, mocked Clerk)": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815782408
+      }
+    ],
+    "10.5 Write property test for error placement": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815782506
+      }
+    ],
+    "11.1 Implement the password reset flow": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815782601
+      }
+    ],
+    "11.2 Add Google sign-in and the callback page": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815782688
+      }
+    ],
+    "11.3 Write example and edge-case tests for reset and Google (jsdom, mocked Clerk)": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815782775
+      }
+    ],
+    "12.1 Ask the owner about the merge dialog if anything is unresolved": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815782863
+      }
+    ],
+    "12.2 Build the merge endpoints": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815782948
+      }
+    ],
+    "12.3 Build the merge dialog": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815783028
+      }
+    ],
+    "12.4 Write example and edge-case tests for the merge": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815783125
+      }
+    ],
+    "12.5 Write property test for the dialog count": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815783215
+      }
+    ],
+    "12.6 Write property test for merge contents": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815783316
+      }
+    ],
+    "12.7 Write property test for merge rollback": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815783401
+      }
+    ],
+    "12.8 Write property test for repeated merges": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815783491
+      }
+    ],
+    "12.9 Write property test for merge identity rules": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815783588
+      }
+    ],
+    "13.1 Add Clerk setup to `DEPLOY.md`": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815783679
+      }
+    ],
+    "13.2 Update the root `design.md` and `requirements.md`": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815783775
+      }
+    ],
+    "13.3 Write documentation checks": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815783870
+      }
+    ],
+    "13.4 Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795815783949
+      }
+    ],
+    "1. Split the Express app and remove the Render proxy code": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795817772428
+      }
+    ],
+    "2. Move the pages to `public/` and add the root `vercel.json`": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795819556056
+      }
+    ],
+    "3. Neon database layer": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795820310157
+      }
+    ],
+    "4. Postgres-backed rate limiting": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795830323808
+      }
+    ],
+    "5. Deployment documentation for Vercel and Neon, then Stage 1 checkpoint": [
+      {
+        "executionId": "8756ede8-36d8-4347-ae58-6bbf2d12bd26",
+        "chatSessionId": "sess_c34210bd-5ca2-4141-8a77-c9b0f5715afc",
+        "timestamp": 1795831742173
+      }
+    ]
+  }
+}

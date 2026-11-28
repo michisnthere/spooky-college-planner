@@ -16,7 +16,7 @@ const { promisify } = require('node:util');
 const { JSDOM } = require('jsdom');
 
 const execFileAsync = promisify(execFile);
-const FRONTEND = path.join(__dirname, '..', 'frontend');
+const FRONTEND = path.join(__dirname, '..', 'public');
 const RUNNER = path.join(__dirname, 'support', 'graveyard-snapshot.js');
 const STORAGE_KEY = 'spooky-planner.studentId';
 const STUDENT_ID = 'stu-task21';

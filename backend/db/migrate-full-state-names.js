@@ -6,13 +6,29 @@ require('../config/env').loadEnv();
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { pool, describeTarget } = require('./connection');
+const { createMigrationPool, describeTarget, redactCredentials, requireUnpooledUrl } = require('./connection');
 const { STATE_NAMES } = require('../utils/states');
 
 const run = async () => {
-  const client = await pool.connect();
+  // Connects through the unpooled URL, never the runtime pool.
+  const target = requireUnpooledUrl();
+  if (!target.ok) {
+    console.error(target.message);
+    process.exitCode = 1;
+    return;
+  }
+  const pool = createMigrationPool(target.url);
+  let client;
   try {
-    console.log(`Database: ${describeTarget()}`);
+    client = await pool.connect();
+  } catch (error) {
+    console.error(`Migration failed: ${redactCredentials(error.message, target.url)}`);
+    process.exitCode = 1;
+    await pool.end();
+    return;
+  }
+  try {
+    console.log(`Database: ${describeTarget(target.url)} (via ${target.variable})`);
     const before = await client.query('SELECT COUNT(*)::int AS n FROM colleges');
     console.log(`colleges rows before: ${before.rows[0].n}`);
 
@@ -47,7 +63,7 @@ const run = async () => {
     console.log(`colleges.state max length now: ${col.rows[0].character_maximum_length}`);
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
-    console.error(`Migration failed: ${error.message}`);
+    console.error(`Migration failed: ${redactCredentials(error.message, target.url)}`);
     process.exitCode = 1;
   } finally {
     client.release();
